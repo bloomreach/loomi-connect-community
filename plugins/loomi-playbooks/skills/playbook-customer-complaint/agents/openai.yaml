@@ -1,0 +1,7 @@
+# Optional settings for Codex and ChatGPT. Claude ignores this file.
+interface:
+  display_name: "Playbook: Customer Complaint"
+  short_description: "Find why one customer didn't get a flow's message, how many others it hit, and check the fix works"
+policy:
+  # Read-only playbook: every stage skill is read-only, so it can run when a request matches.
+  allow_implicit_invocation: true

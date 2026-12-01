@@ -40,6 +40,7 @@ Start here: these run the others.
 | [playbook-revenue-drop](skills/playbook-revenue-drop/) | Incident runbook for a revenue drop: explain it, check only what's left (feeds, search API, flows, a recent change), roll back a harmful rule and confirm recovery | **Writes** |
 | [playbook-monthly-hygiene](skills/playbook-monthly-hygiene/) | One monthly sweep of Discovery rules and redirects and Engagement assets, with one plan to review per write stage and a safe deletion order for Engagement | **Writes** |
 | [playbook-new-arrivals-launch](skills/playbook-new-arrivals-launch/) | Get new products seen and sold: find the buried ones, explain why, A/B test a boost, email the people likely to want them, keep the winner and measure both | **Writes** |
+| [playbook-recommendations-tune-up](skills/playbook-recommendations-tune-up/) | Audit recommendation engines and placements, fix the catalog behind them, add recommendations to one flow email or weblayer, QA it, then re-audit and measure the placement | **Writes** |
 
 ## Marketing (Engagement)
 
@@ -49,6 +50,8 @@ Start here: these run the others.
 | [playbook-brief-to-results](skills/playbook-brief-to-results/) | Turn a brief into an email or SMS draft, QA it, preflight the week and check clashes once it's scheduled, then read the results into the next brief | **Writes** |
 | [playbook-deliverability-recovery](skills/playbook-deliverability-recovery/) | Trend deliverability, find over-messaging and consent gaps, launch a sunset or re-permission flow as a draft, then recheck the trend | **Writes** |
 | [playbook-message-fatigue](skills/playbook-message-fatigue/) | Find which flows over-message customers, add waits, frequency or consent conditions (or test the cut with a holdout), QA it, then recheck opt-outs by frequency and revenue | **Writes** |
+| [playbook-flow-repair](skills/playbook-flow-repair/) | Find a broken live flow, explain it, trace one customer when the cause isn't clear, repair and QA it, then once you switch it back on recheck its health and measure it step by step | **Writes** |
+| [playbook-customer-complaint](skills/playbook-customer-complaint/) | One customer didn't get a flow's message: check their profile, trace their route, count who else stopped there and which other flows break the same way, then trace a new customer after the fix | Read-only |
 | [playbook-prediction-activation](skills/playbook-prediction-activation/) | Find an unused prediction, build a segment on its scores, launch a flow for it as a draft, then measure it once it's live | **Writes** |
 | [playbook-lapsed-customers](skills/playbook-lapsed-customers/) | Size lapsed customers, sharpen the audience, build the segment and a win-back flow as a draft, then measure who came back | **Writes** |
 | [playbook-second-purchase](skills/playbook-second-purchase/) | Measure how many first-time buyers come back and when, launch a post-purchase or replenishment flow timed to it, then rebuild the cohorts to see if the repeat rate moved | **Writes** |

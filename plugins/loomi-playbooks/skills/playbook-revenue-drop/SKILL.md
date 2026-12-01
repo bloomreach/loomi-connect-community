@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery and/or Bloomreach Engagement), and the loomi-platform, loomi-discovery and loomi-engagement plugins for the skills each stage runs. Python 3 is optional, for the bundled hand-off script.
 metadata:
   author: bloomreach
-  version: "0.1.2"
+  version: "0.1.3"
   products: discovery,engagement
   access: writes
 ---
@@ -105,7 +105,7 @@ Record `ruled_out` when the explainer's daily shape is spread evenly with no dat
 
 ### 6. journeys: did a marketing flow stop? (Engagement)
 
-Record `ruled_out` when the explainers put the drop on causes they already explain with high confidence. Otherwise follow `engagement-journey-health` for a period covering the drop and record `journeys_ok` or `journey_broken`. A broken flow is fixed in Engagement by the user, from its one fix per item; this run doesn't write to Engagement. When the user says they restarted it, record it so the recovery check and `playbook-quarter-close` see it: `python3 <this skill's folder>/scripts/handoff.py change --handoff <file> --source engagement-ui --kind start --target 'scenario <ID>' --tool engagement_ui --live-impact live --result in_place --live-on <restart date>`, and set the recovery dates as in step 4.
+Record `ruled_out` when the explainers put the drop on causes they already explain with high confidence. Otherwise follow `engagement-journey-health` for a period covering the drop and record `journeys_ok` or `journey_broken`. A broken flow is fixed in Engagement by the user, from its one fix per item, or repaired in a `playbook-flow-repair` run when the fix is more than a restart; this run doesn't write to Engagement. When the user says they restarted it, record it so the recovery check and `playbook-quarter-close` see it: `python3 <this skill's folder>/scripts/handoff.py change --handoff <file> --source engagement-ui --kind start --target 'scenario <ID>' --tool engagement_ui --live-impact live --result in_place --live-on <restart date>`, and set the recovery dates as in step 4.
 
 ### 7. funnel: where do shoppers drop off now? (Engagement)
 

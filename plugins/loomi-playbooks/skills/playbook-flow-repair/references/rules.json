@@ -1,0 +1,207 @@
+{
+  "about": "Stages and timing for the flow-repair playbook. scripts/handoff.py reads this file: the stages it tracks, the outcomes each stage can record, and how long to wait between stages. Each key is explained under notes.",
+  "recheck_after_days": 15,
+  "measure_after_days": 30,
+  "wait_outcomes": [
+    "too_early_to_tell"
+  ],
+  "playbooks": {
+    "flow-repair": {
+      "title": "Flow repair",
+      "product": "engagement",
+      "stages": [
+        {
+          "name": "find",
+          "skill": "engagement-journey-health",
+          "writes": false,
+          "do": "Check every live flow over the last 28 days as two 14-day halves; add each broken, silent or mostly suppressed flow as a finding, and choose one to repair (or the flow the user or a playbook-customer-complaint run named, which still gets its baseline here).",
+          "outcomes": [
+            "flow_chosen",
+            "all_healthy"
+          ]
+        },
+        {
+          "name": "explain",
+          "skill": "engagement-scenario-explainer",
+          "writes": false,
+          "do": "Explain the chosen flow in plain English (what it is meant to do) and run its structural checks: unresolved segments, templates or consent categories, dead ends and disconnected nodes. Record whether that shows the cause.",
+          "outcomes": [
+            "cause_clear",
+            "cause_unclear"
+          ],
+          "skip_when": [
+            {
+              "stage": "find",
+              "outcomes": [
+                "all_healthy"
+              ],
+              "reason": "every live flow is sending normally, so there is nothing to repair."
+            }
+          ]
+        },
+        {
+          "name": "trace",
+          "skill": "engagement-scenario-journey-debugger",
+          "writes": false,
+          "do": "Trace one customer who should have gone through the broken step, named by the user with a profile link or internal ID, to the node where their route ended and why. Nothing about the customer goes into the hand-off file.",
+          "outcomes": [
+            "cause_confirmed",
+            "cause_likely",
+            "cant_tell"
+          ],
+          "skip_when": [
+            {
+              "stage": "find",
+              "outcomes": [
+                "all_healthy"
+              ],
+              "reason": "every live flow is sending normally, so there is nothing to repair."
+            },
+            {
+              "stage": "explain",
+              "outcomes": [
+                "cause_clear"
+              ],
+              "reason": "the flow's own definition shows the cause, so tracing a customer would read personal data for nothing."
+            }
+          ]
+        },
+        {
+          "name": "fix",
+          "skill": "engagement-scenario-builder",
+          "writes": true,
+          "do": "Make the repair after its own yes: in place when the flow is draft or stopped, as a new draft copy when it is running. A cause outside the flow's structure (consent, frequency policy, sender, message content, data) is the user's change in the Engagement UI: record fixed_in_app and the change.",
+          "outcomes": [
+            "changed",
+            "copy_made",
+            "fixed_in_app",
+            "not_changed"
+          ],
+          "skip_when": [
+            {
+              "stage": "find",
+              "outcomes": [
+                "all_healthy"
+              ],
+              "reason": "every live flow is sending normally, so there is nothing to repair."
+            }
+          ]
+        },
+        {
+          "name": "qa",
+          "skill": "scenario-qa",
+          "writes": false,
+          "do": "QA the repaired flow or copy until it is GO; a NO-GO fix goes back through the fix stage's write skill with its own yes, or the Engagement UI. Then wait for the user to switch it on (stopping the original when it is a copy) and record the switch-on as a change (source engagement-ui).",
+          "outcomes": [
+            "started",
+            "not_launched"
+          ],
+          "skip_when": [
+            {
+              "stage": "find",
+              "outcomes": [
+                "all_healthy"
+              ],
+              "reason": "every live flow is sending normally, so there is nothing to repair."
+            },
+            {
+              "stage": "fix",
+              "outcomes": [
+                "not_changed"
+              ],
+              "reason": "the flow was left as it was."
+            }
+          ]
+        },
+        {
+          "name": "recheck",
+          "skill": "engagement-journey-health",
+          "writes": false,
+          "do": "Run the journey health check again on a period that starts after the switch-on, and compare the repaired flow's flagged steps with the find stage.",
+          "outcomes": [
+            "fixed",
+            "still_broken",
+            "too_early_to_tell"
+          ],
+          "not_before": {
+            "after_stage": "qa",
+            "days": "recheck_after_days"
+          },
+          "skip_when": [
+            {
+              "stage": "find",
+              "outcomes": [
+                "all_healthy"
+              ],
+              "reason": "every live flow is sending normally, so there is nothing to repair."
+            },
+            {
+              "stage": "fix",
+              "outcomes": [
+                "not_changed"
+              ],
+              "reason": "the flow was left as it was."
+            },
+            {
+              "stage": "qa",
+              "outcomes": [
+                "not_launched"
+              ],
+              "reason": "the repaired flow was never switched on."
+            }
+          ]
+        },
+        {
+          "name": "performance",
+          "skill": "engagement-scenario-performance",
+          "writes": false,
+          "do": "Report the repaired flow step by step over a period after the switch-on: sent, delivered, opened, clicked, unsubscribed and bought within a few days, against the same steps before it broke where the user has them.",
+          "outcomes": [
+            "measured",
+            "too_early_to_tell"
+          ],
+          "not_before": {
+            "after_stage": "qa",
+            "days": "measure_after_days"
+          },
+          "skip_when": [
+            {
+              "stage": "find",
+              "outcomes": [
+                "all_healthy"
+              ],
+              "reason": "every live flow is sending normally, so there is nothing to repair."
+            },
+            {
+              "stage": "fix",
+              "outcomes": [
+                "not_changed"
+              ],
+              "reason": "the flow was left as it was."
+            },
+            {
+              "stage": "qa",
+              "outcomes": [
+                "not_launched"
+              ],
+              "reason": "the repaired flow was never switched on."
+            },
+            {
+              "stage": "recheck",
+              "outcomes": [
+                "still_broken"
+              ],
+              "reason": "the recheck found the flow still broken: go back to the explain stage in a new run rather than measure a broken flow."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "notes": {
+    "recheck_after_days": "Days after the switch-on (the qa stage's done date) before the recheck is due. engagement-journey-health compares two 14-day halves of its 28-day default period, so after 15 days its last half starts the day after the switch-on and is all after the repair.",
+    "measure_after_days": "Days after the switch-on before the performance stage is due. engagement-scenario-performance reports the last 30 days by default, so after 30 days its whole period is after the repair.",
+    "wait_outcomes": "Outcomes that mean a stage isn't finished yet. The script records them only with status in_progress and a --not-before date to come back on. too_early_to_tell is the recheck's and the performance stage's (their ways out are still_broken and measured).",
+    "playbooks": "The playbook's title, product and stages in order. A stage names the skill that does it, whether that skill writes, what to do, the outcomes it can record, not_before (wait this rules key's number of days after another stage is done) and skip_when (suggest skipping when another stage had one of these outcomes; skips don't cascade, so each stage lists every earlier outcome that ends its path). The trace stage reads one customer's data, so it is skipped whenever the flow's definition already shows the cause; the hand-off file never holds the customer's ID. Repairs the builder can't make (consent categories, frequency policies, senders, message content, catalog or data feeds) are the user's change in the Engagement UI, recorded as fixed_in_app and a change with source engagement-ui. There is no A/B stage: a repair restores what the flow was meant to do, so it is measured before and after."
+  }
+}
