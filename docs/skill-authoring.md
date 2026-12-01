@@ -54,7 +54,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Engagement).
 metadata:
   author: your-github-handle
-  version: "1.0.0"
+  version: "0.1.0"
   products: engagement
   access: read-only
 ---
@@ -71,7 +71,7 @@ The validator script checks `name`, `description` and the four required `metadat
 | `license` | Use `Apache-2.0`. |
 | `compatibility` | Say that the skill needs Loomi Connect, and which product it uses. |
 | `metadata.author` | **Required.** Your GitHub handle. |
-| `metadata.version` | **Required.** A semantic version, quoted. Bump it when you change the skill. |
+| `metadata.version` | **Required.** A semantic version, quoted. Start a new skill at `"0.1.0"`, and bump it when you change the skill. |
 | `metadata.products` | **Required.** `engagement`, `discovery`, `datahub`, or a comma-separated combination. |
 | `metadata.access` | **Required.** `read-only` or `writes`. |
 

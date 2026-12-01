@@ -110,7 +110,7 @@ def script_command_problems(cmd, skill_dir):
 
 def check_skill(path):
     errors = []
-    rel = path.relative_to(ROOT)
+    rel = path.relative_to(ROOT).as_posix()
     text = path.read_text(encoding="utf-8")
     try:
         fm, body = parse_frontmatter(text)
@@ -173,7 +173,7 @@ def check_skill(path):
     for f in path.parent.rglob("*"):
         if f.is_file() and f.suffix in {".md", ".yaml", ".yml", ".py", ".sh", ".json"}:
             if "mcp__" in f.read_text(encoding="utf-8", errors="ignore"):
-                errors.append(f"{f.relative_to(path.parent)} hard-codes an `mcp__` tool prefix; use plain tool names")
+                errors.append(f"{f.relative_to(path.parent).as_posix()} hard-codes an `mcp__` tool prefix; use plain tool names")
 
     for cmd in documented_commands(body):
         problem = command_problem(cmd)
@@ -271,7 +271,7 @@ def check_shared_scripts():
         first = files[0].read_bytes()
         for other in files[1:]:
             if other.read_bytes() != first:
-                errors.append(f"{other.relative_to(ROOT)}: differs from {files[0].relative_to(ROOT)}; "
+                errors.append(f"{other.relative_to(ROOT).as_posix()}: differs from {files[0].relative_to(ROOT).as_posix()}; "
                               "copies of a shared script must be identical")
     return errors
 
@@ -287,13 +287,13 @@ def check_links():
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
         files += [Path(folder) / n for n in names if n.endswith(".md")]
     for md in sorted(files):
-        rel = md.relative_to(ROOT)
+        rel = md.relative_to(ROOT).as_posix()
         text = INLINE_CODE_RE.sub("", FENCE_RE.sub("", md.read_text(encoding="utf-8")))
         for target in LINK_RE.findall(text):
             if re.match(r"[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith("#"):
                 continue  # http(s), mailto and in-page anchors
             path = target.split("#", 1)[0]
-            if (rel.as_posix(), path) in GITHUB_ROUTE_LINKS:
+            if (rel, path) in GITHUB_ROUTE_LINKS:
                 continue
             if not (md.parent / path).exists():
                 errors.append(f"{rel}: broken link {target!r}")
