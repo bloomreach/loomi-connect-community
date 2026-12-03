@@ -63,7 +63,7 @@ Each heading is a family of things we have fixed before. **Sev** is the default 
   - by-hand steps that still work in apps that can't install packages.
 - Documented commands assume `python3`. Don't introduce `python`, `py`, `-I` or other interpreter flags (`2e7275a`).
 - **Python version.** CI runs 3.12, but users often have the macOS system `python3` (3.9). Flag syntax or APIs newer than 3.9 in skill scripts as M, unless the repo has since documented a higher floor. Examples: `match`, `X | Y` in annotations evaluated at runtime, `int | None` without `from __future__ import annotations`, `zip(strict=True)` (3.10), `tomllib` (3.11), and `datetime.UTC` (3.11). Check against the documented floor if there is one, and say which version you checked against.
-- **Tests start scripts with `sys.executable`**, never `"python3"` or `"python"` (which may be a different interpreter, or missing on Windows). Tests that need a venv read it from an environment variable, and `skipUnless` when it's absent, as `KLAVIYO_TEST_VENV` does.
+- **Tests start scripts with `sys.executable`**, never `"python3"` or `"python"` (which may be a different interpreter, or missing on Windows). Tests that need a venv read it from an environment variable, and `skipUnless` when it's absent, as `EMAIL_CONVERTER_TEST_VENV` does (in CI, where `CI` is set, they fail instead of skipping).
 
 ### 2. DRY: say it once, point to it (M, H when copies already disagree)
 

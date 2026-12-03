@@ -1,6 +1,8 @@
 # Bloomreach Engagement Jinja — validated syntax
 
-Source page IDs refer to pages in the Bloomreach documentation (for example through the Bloomreach Docs MCP server's `fetch` tool).
+Sources are pages of the public Bloomreach documentation: `engagement/<page>` is
+`https://documentation.bloomreach.com/engagement/docs/<page>` (for example
+[engagement/personalization-using-jinja](https://documentation.bloomreach.com/engagement/docs/personalization-using-jinja)).
 
 | Need | Syntax | Source |
 |---|---|---|

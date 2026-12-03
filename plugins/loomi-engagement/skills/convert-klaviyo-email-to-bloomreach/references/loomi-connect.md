@@ -10,8 +10,9 @@ Loomi Connect only shows part of its ~190 tools directly. If a tool below isn't 
 | Bootstrap | **1 / sec** | `list_cloud_organizations`, `list_projects`, `list_workspaces` |
 | Engagement | 3 / sec, 60 / min | everything project-scoped |
 | Feedback | 1 / 10 sec | `submit_llm_feedback` |
+| Writes | about **1 every 5 sec** per tool | `import_media_file`, `create_scenario`, `update_scenario_node` |
 
-A 429 says how long to wait. Serialize calls rather than firing them in parallel.
+A 429 says how long to wait: wait that long and retry the call once. Serialize calls rather than firing them in parallel.
 
 ## Renamed tools (older skills use the left column — those calls fail)
 
@@ -38,6 +39,7 @@ A 429 says how long to wait. Serialize calls rather than firing them in parallel
 | `search_voucher_pools` | pools with `available > 0` |
 | `search_custom_rows`, `search_email_blocks`, `search_snippets` | client's existing headers/footers/blocks (optional reuse) |
 | `search_scenarios` → `search_scenario_nodes(…, node_id, include_design=true)` | copy sender + `provider` from an existing email |
+| `search_segmentations` | the audience for a campaign draft: segmentation ID and segment names |
 | `search_integrations` | lists integrations, but the IDs are **not** accepted as email `provider.integration_id` (see below) |
 
 ## Write
@@ -47,7 +49,7 @@ A 429 says how long to wait. Serialize calls rather than firing them in parallel
 | `import_media_file(project_id, source_url, name)` | public URL only; 2MB images; returns `data.variants.original.url` (brxcdn.com) and `.dimensions` (`"228x66"`) |
 | `create_scenario(project_id, payload)` | always draft; `send-email-action` with `design.type: "beefree"` keeps the Visual Builder design |
 | `update_scenario_node(project_id, scenario_id, node_id, patch)` | fix one node in place (shallow merge — send the whole `design` object) |
-| `create_email_campaign` | `design.type: "raw"` only (no Visual Builder). Not used by this skill unless the user asks; add it to the step 4b write plan first |
+| `create_email_campaign` | `design.type: "raw"` only (no Visual Builder). Not used by this skill unless the user asks; add it to the step 6 write plan first |
 
 This skill never calls `delete_*` tools. If a draft it created is wrong, fix it with `update_scenario_node` or tell the user.
 
@@ -65,4 +67,12 @@ This skill never calls `delete_*` tools. If a draft it created is wrong, fix it 
   custom-HTML (Jinja loop), heading, text-with-token, button, image, social and spacer modules. Saving regenerates
   `jinja_html` from the BEE template.
 - **Consent:** when `general_consent.email` is false, a `consent_category` is required.
+- **Silent settings:** `create_scenario` saves the email node's frequency policy and `transfer_user_identity` as
+  the project applies them (seen as `Default` and `"disabled"`). The payload leaves both out; `verify` reports what
+  was saved, for the user to check before activating.
+- **A `now` trigger streams every customer** once the scenario starts. The payload puts a condition node on the
+  chosen segmentation between the trigger and the email.
+- **Finding a draft by name:** `search_scenarios` has no name search; list the scenarios and match the name.
+- **Read-back for verify:** `search_scenarios(project_id, scenario_id, include_node_designs=true)`; without
+  `include_node_designs` the email node has no `design` key.
 - **Scenario connections:** trigger source `connector_index: 0`, destination 0; `last_node_id` = highest node id.
