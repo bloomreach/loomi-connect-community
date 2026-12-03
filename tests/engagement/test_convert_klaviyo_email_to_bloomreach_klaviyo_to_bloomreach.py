@@ -2,9 +2,10 @@
 
     python3 plugins/loomi-engagement/skills/convert-klaviyo-email-to-bloomreach/scripts/klaviyo_to_bloomreach.py setup --venv /tmp/klvenv
     /tmp/klvenv/bin/pip install beautifulsoup4 jinja2
-    KLAVIYO_TEST_VENV=/tmp/klvenv python3 -m unittest discover -s tests -t .
+    EMAIL_CONVERTER_TEST_VENV=/tmp/klvenv python3 -m unittest discover -s tests -t .
 
-Without KLAVIYO_TEST_VENV (or without the packages in it) they are skipped.
+KLAVIYO_TEST_VENV still works as a fallback name. Without a venv (or without the packages in it) they are skipped
+locally; in CI (the CI environment variable is set) they fail instead.
 """
 import json
 import os
@@ -17,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "plugins/loomi-engagement/skills/convert-klaviyo-email-to-bloomreach/scripts/klaviyo_to_bloomreach.py"
 FX = ROOT / "tests/fixtures/engagement/klaviyo"
-VENV = os.environ.get("KLAVIYO_TEST_VENV")
+VENV = os.environ.get("EMAIL_CONVERTER_TEST_VENV") or os.environ.get("KLAVIYO_TEST_VENV")
 
 
 def venv_ready():
@@ -33,12 +34,22 @@ def venv_ready():
 class HelpWithoutPackagesTest(unittest.TestCase):
     def test_help(self):
         with tempfile.TemporaryDirectory() as tmp:
-            r = subprocess.run([sys.executable, str(SCRIPT), "--help"], cwd=tmp, capture_output=True, text=True)
+            r = subprocess.run([sys.executable, str(SCRIPT), "--help"], cwd=tmp, capture_output=True, text=True,
+                               encoding="utf-8")
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
         self.assertIn("render-check", r.stdout)
+        self.assertIn("verify", r.stdout)
+
+    def test_shared_back_end_is_identical(self):
+        other = ROOT / "plugins/loomi-engagement/skills/convert-html-email-to-bloomreach/scripts/bee_emit.py"
+        self.assertEqual((SCRIPT.parent / "bee_emit.py").read_bytes(), other.read_bytes())
+
+    def test_ci_has_the_venv(self):
+        if os.environ.get("CI") and not venv_ready():
+            self.fail("CI is set but EMAIL_CONVERTER_TEST_VENV (or KLAVIYO_TEST_VENV) has no venv with beautifulsoup4 and jinja2")
 
 
-@unittest.skipUnless(venv_ready(), "set KLAVIYO_TEST_VENV to a venv with beautifulsoup4 and jinja2")
+@unittest.skipUnless(venv_ready(), "set EMAIL_CONVERTER_TEST_VENV to a venv with beautifulsoup4 and jinja2")
 class KlaviyoToBloomreachTest(unittest.TestCase):
     def convert(self, export, mapping=None, meta=None):
         """Run analyze then build from a temp working folder; return (build result, email.html)."""
@@ -46,22 +57,24 @@ class KlaviyoToBloomreachTest(unittest.TestCase):
             mp = FX / "mapping.json"
             if mapping is not None:
                 mp = Path(tmp) / "mapping.json"
-                mp.write_text(json.dumps(mapping))
+                mp.write_text(json.dumps(mapping), encoding="utf-8")
             mt = FX / "meta_now.json"
             if meta is not None:
                 mt = Path(tmp) / "meta.json"
-                mt.write_text(json.dumps(meta))
+                mt.write_text(json.dumps(meta), encoding="utf-8")
             run = lambda *a: subprocess.run([sys.executable, str(SCRIPT), *map(str, a), "--venv", VENV],
-                                            cwd=tmp, capture_output=True, text=True)
+                                            cwd=tmp, capture_output=True, text=True, encoding="utf-8")
             r = run("analyze", FX / export, "--out-dir", "out")
             self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
-            r = run("build", "--model", "out/model.json", "--mapping", mp, "--meta", mt, "--out-dir", "out")
+            r = run("build", "--model", "out/model.json", "--mapping", mp, "--meta", mt, "--out-dir", "out",
+                    "--project-id", "p-example", "--project-name", "Example sandbox")
             result = json.loads(r.stdout)
             html = (Path(tmp) / "out" / "email.html").read_text(encoding="utf-8")
         return result, html
 
     def test_help(self):
-        r = subprocess.run([sys.executable, str(SCRIPT), "--help", "--venv", VENV], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, str(SCRIPT), "--help", "--venv", VENV], capture_output=True, text=True,
+                           encoding="utf-8")
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_plain_copy_mentioning_event_is_not_an_error(self):
@@ -69,7 +82,7 @@ class KlaviyoToBloomreachTest(unittest.TestCase):
         self.assertTrue(result["ok"], result["errors"])
 
     def test_event_data_with_now_trigger_is_an_error(self):
-        mapping = json.loads((FX / "mapping.json").read_text())
+        mapping = json.loads((FX / "mapping.json").read_text(encoding="utf-8"))
         mapping.pop("event_list_aggregates")
         result, html = self.convert("export_cart.html", mapping=mapping)
         self.assertIn("event.product_list", html)
@@ -84,14 +97,15 @@ class KlaviyoToBloomreachTest(unittest.TestCase):
 
     def test_attributes_escaped(self):
         result, html = self.convert("export_cart.html")
-        self.assertIn('alt="Tom &amp; &quot;Jerry&quot; {{ first_name }}"', html)
+        # alt text is translated like any other text (the shared back end), and escaped around the Jinja tag
+        self.assertIn('alt="Tom &amp; &quot;Jerry&quot; {{ customer.first_name | default(\'friend\', true) }}"', html)
         self.assertIn('href="https://shop.example/sale?a=1&amp;b=2"', html)
-        self.assertTrue(any("image alt attribute" in w for w in result["warnings"]))
+        self.assertNotIn("{{ first_name }}", html)
 
     def test_subject_translated_once(self):
         result, html = self.convert("export_cart.html")
-        # one {{ first_name }} in the body copy and one in the subject
-        self.assertEqual(result["changes"]["{{ first_name }} shorthand -> customer property"], 2)
+        # one {{ first_name }} in the body copy, one in the image alt text and one in the subject
+        self.assertEqual(result["changes"]["{{ first_name }} shorthand -> customer property"], 3)
         self.assertIn("<title>Hi {{ customer.first_name | default('friend', true) }}, you left something</title>", html)
 
     def render(self, html, context):
@@ -100,7 +114,7 @@ class KlaviyoToBloomreachTest(unittest.TestCase):
             (Path(tmp) / "email.html").write_text(html, encoding="utf-8")
             (Path(tmp) / "ctx.json").write_text(json.dumps(context), encoding="utf-8")
             r = subprocess.run([sys.executable, str(SCRIPT), "render-check", "--html", "email.html", "--context", "ctx.json",
-                                "--venv", VENV], cwd=tmp, capture_output=True, text=True)
+                                "--venv", VENV], cwd=tmp, capture_output=True, text=True, encoding="utf-8")
         return json.loads(r.stdout)
 
     def test_default_replaces_empty_values(self):
@@ -117,7 +131,8 @@ class KlaviyoToBloomreachTest(unittest.TestCase):
         # Klaviyo prints an empty property as nothing; Bloomreach prints None, so the subject gets a fallback.
         result, html = self.convert("export_cart.html")
         self.assertIn("{{ customer.first_name | default('friend', true) }}, you left something", html)
-        self.assertEqual(result["changes"]["{{ customer.first_name }} with no fallback -> default('friend', true)"], 1)
+        # the subject and the image alt text
+        self.assertEqual(result["changes"]["{{ customer.first_name }} with no fallback -> default('friend', true)"], 2)
         # The body line already had a default, which is kept as it was.
         self.assertIn("customer.first_name | default('there', true)", html)
         self.assertNotIn("default('there', true) | default(", html)

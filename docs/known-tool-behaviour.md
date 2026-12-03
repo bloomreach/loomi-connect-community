@@ -301,11 +301,11 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
 - `update_email_campaign` rejected 5 of 5 updates to a campaign the same user had just created, with HTTP 400 "Cannot modify asset ownership", also with the `include_design=True` round-trip. To change a draft, create a new one. **(bug?)**
 - `create_email_campaign` and `create_scenario` save some settings silently:
   - the frequency policy is set to `Default`, not the project's own default policy;
-  - email nodes in scenarios get `transfer_user_identity: "disabled"`;
+  - email nodes in scenarios get `transfer_user_identity: "disabled"` and `transfer_identity: false`, with the click and open tracking-consent fallbacks off (2026-12-03);
   - the unsubscribe link isn't checked, so a template with `href="#"` saves without a warning.
 
   Read the draft back and show these to the user before they activate it.
-- `import_media_file` takes public URLs only, and images up to 2 MB. Its schema doesn't type `variants.original.dimensions`.
+- `import_media_file` takes public URLs only, and images up to 2 MB. Its schema doesn't type `variants.original.dimensions`. It allows about 1 call every 5 seconds per user (429 naming `loomi:write:import_media_file:<instance>:<user>`); 30 images took about 5 minutes.
 - An email campaign's detail holds the design twice: in `design` and in each `split.variants[].design`. With an A/B split, read the variants. SMS campaign messages are in `action.variants[].translations`, keyed by language code (`""` is the default).
 - In scenario detail, a mobile push node's `data` is a JSON **string** (`title`, `action` and so on), not an object. An SMS node's message is in `translations` and also in `content`.
 - Banners have only active and inactive statuses. `search_banners` list mode has no schedule fields, and banner details don't include smart triggering conditions (`trigger` holds page targeting only). Banner details had no `date_filter` either, although the list's `serving_status` filter is worked out from a schedule; use `serving_status` to find out whether a banner is scheduled.
@@ -340,7 +340,8 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
 - `search_external_segments` lists segments synced **into** Engagement by reverse ETL, with only `id` and `name`; it is not a list of ad-platform audiences, and no tool lists those or their sync history. Ad destinations appear in `search_integrations` as `facebook-ads` and `google-adwords`. `search_autosegments` lists `job_info.status` and `last_run_at`; `used_by` is only in the detail.
 - IDs from `search_integrations` are rejected as an email node's `provider.integration_id`. Copy `{"type":"global"}` from an existing email node instead.
 - `update_scenario_node` is a shallow merge: a `design` you send replaces the stored one, so send the whole `design`.
-- `create_scenario` accepted payloads of 28–30 KB intact. A single step's design can be over 70 KB.
+- `create_scenario` accepted payloads of 12 KB and 28–30 KB intact. A single step's design can be over 70 KB, and a converted 15-row newsletter was about 127 KB: too much for the assistant to write out reliably in one tool call, since the payload goes inline. An email node without `jinja_html` is rejected ("jinja_html: This field is required"), so it can't be left out to save space. A condition node with a segmentation filter saves as sent, plus `evaluate_jinja: false`.
+- Nodes copied from the scenario editor carry an `appVersion`, and pasting JSON from another app version is refused ("incompatible app version … It is not possible to copy and paste nodes between different versions"). The error names the instance's version.
 - `search_scenarios` describes `search_scenario_nodes` as "discover-only", but `list_all_tools` lists it.
 - A frequency-policy block on a scenario action was recorded as `status: enqueue_failed` with `message: "Suppressed by frequency policy"`, not `suppressed` (app inbox, 2026-11-13). Scenario `campaign` events carry `campaign_policy` (the policy applied), `campaign_trigger` (`now`, `on event`) and the scenario name **at send time**, so a renamed scenario keeps old names in history; match on `campaign_id`. Some `campaign` events carry only `campaign_trigger` and nothing else.
 - `list_customer_events` has its own limit of 1 call per second (429 "rate limit reached for key 'loomi:list_customer_events…'"). `search_scenarios` rejected `archived=null` in Claude Code; list live and archived scenarios with two calls.
