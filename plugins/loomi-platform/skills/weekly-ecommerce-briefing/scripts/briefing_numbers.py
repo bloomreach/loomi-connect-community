@@ -8,7 +8,7 @@ Usage:
       [--min-visits N] [--min-sessions N] [--top N]   (defaults: references/rules.json)
 
 Inputs are the raw JSON responses (or files the client saved them to):
-  cards:  get_discovery_performance (tab=overall) / _search_performance / _category_performance
+  cards:  get_discovery_performance with tab=overall, search or category
           (data.current and data.previous with revenue, visits, conversions);
   tables: get_discovery_performance_table (entity=query), get_discovery_performance_table (entity=category),
           get_discovery_performance_table (entity=product), get_discovery_performance_table (entity=brand).

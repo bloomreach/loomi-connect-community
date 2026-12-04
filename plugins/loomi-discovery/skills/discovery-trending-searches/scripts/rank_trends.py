@@ -4,8 +4,8 @@
 Usage:
   python3 rank_trends.py --baseline -2.86 [--min-sessions 30] [--top 15] page1.json [page2.json ...]
 
-Each input file is the raw JSON returned by get_discovery_performance_table (entity=query) (current period
-with prev_* columns). --baseline is the overall search browse_sessions % change for the same
+Each input file is the raw JSON returned by get_discovery_performance_table (entity=query): current period
+with prev_* columns. --baseline is the overall search browse_sessions % change for the same
 window, from get_discovery_performance (tab=search), so trends are measured against site-wide growth.
 Prints JSON with rising, new and falling queries. A query exactly in line with the baseline is
 neither rising nor falling. Rows whose query differs only by case or spaces ("dress", "Dress ")

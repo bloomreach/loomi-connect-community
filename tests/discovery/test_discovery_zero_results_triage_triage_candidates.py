@@ -58,7 +58,7 @@ class TriageCandidatesTest(unittest.TestCase):
     def test_no_results_rows_count_their_zero_result_sessions(self):
         """Since December 2026 the no_search_results preset gives zero_result_sessions, not browse_sessions or visits."""
         row = tc.metric({"query": "swim trunks", "zero_result_sessions": 259, "zero_result_bounces": 259, "zero_result_days": 7})
-        self.assertEqual((row["sessions"], row["prev_sessions"], row["views"]), (259.0, 0.0, 0.0))
+        self.assertEqual((row["sessions"], row["prev_sessions"], row["views"]), (259.0, None, 0.0))
         self.assertEqual(tc.metric({"query": "x", "browse_sessions": 5, "zero_result_sessions": 9})["sessions"], 5.0)
 
     def test_contract_covers_every_class(self):

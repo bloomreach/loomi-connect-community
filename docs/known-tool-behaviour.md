@@ -130,7 +130,7 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
 - The product table leaves out products with no views in either period. Rows with 0 visits have null rates.
 - `search_discovery_catalogs` product counts can differ from the grid's `numFound` (8,183 vs 6,631 in testing).
 - `get_discovery_performance_table(entity="category")` with `filter_preset="lowest_converting"` returns 0 rows. **(bug?)**
-- `get_discovery_performance_table(entity="brand")` with `days=30` returned a wrong previous period: $11.07M against $19.94M from the product table and the overview. That inflates brand trends (one brand showed +345% where the true figure was +133%). With `days=7` the figures matched. Work out brand trends from the product table. **(bug?)**
+- The brand performance tool that `get_discovery_performance_table(entity="brand")` replaced returned a wrong previous period with `days=30`: $11.07M against $19.94M from the product table and the overview, which inflated brand trends (one brand showed +345% where the true figure was +133%). Not reproduced on the new tool (2026-12-04, demo account, `days=30`): the top 100 of 613 brands came to 93.9% of the products card's revenue in the current period and 93.5% in the previous one. Skills still work out brand trends from the product table, which is safe either way.
 - Some brand names have trailing spaces ("Pacific "). Trim them before grouping.
 
 **Categories and API usage**

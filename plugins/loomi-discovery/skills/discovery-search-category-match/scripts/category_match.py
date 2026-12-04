@@ -388,7 +388,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("find", help="match top queries to categories")
-    f.add_argument("--queries", action="append", required=True, help="saved get_discovery_performance_table (entity=query) (repeat per page)")
+    f.add_argument("--queries", action="append", required=True, help="saved get_discovery_performance_table (entity=query); repeat per page")
     f.add_argument("--categories", required=True, help="saved list_categories")
     f.add_argument("--synonyms", help="saved list_synonyms_user (optional)")
     f.add_argument("--top", type=positive_int, default=RULES["top_queries"], help="queries to check (default: rules)")

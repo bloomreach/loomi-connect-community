@@ -23,8 +23,8 @@ Usage:
       [--trend trend.json --offset-days 7] [--top N]
 
 Inputs:
-  overall / search / category / device files: get_discovery_performance (tab=overall),
-    get_discovery_performance (tab=search), get_discovery_performance (tab=category) (each
+  overall / search / category / device files: get_discovery_performance with tab=overall,
+    search or category (each
     response has data.current and data.previous with revenue, visits, conversions).
   table files: get_discovery_performance_table (entity=query), get_discovery_performance_table (entity=category),
     get_discovery_performance_table (entity=product), get_discovery_performance_table (entity=brand)

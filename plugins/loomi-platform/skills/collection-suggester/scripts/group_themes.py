@@ -10,7 +10,7 @@ Usage:
   --profiles  output of scripts/preview_summary.py, one JSON line per query, run on a
               product grid call for that query (rows=1 is enough; leave facets on)
   --baseline  overall % change in search sessions for the same window, from
-              get_discovery_performance (tab=search) (trends.browse_sessions)
+              get_discovery_performance (tab=search), trends.browse_sessions
 
 Two queries join the same theme when their products share at least --min-shared
 dominant facet values (for example category=/men/pants and colors=multi; a category
