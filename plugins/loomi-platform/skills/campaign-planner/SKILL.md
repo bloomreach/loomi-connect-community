@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server with Bloomreach Engagement, and optionally Bloomreach Discovery. Python 3 is optional, for the bundled date and weekly-peak scripts. Web search is optional, for checking moving holiday dates.
 metadata:
   author: bloomreach
-  version: "0.1.5"
+  version: "0.1.6"
   products: discovery,engagement
   access: read-only
 ---
@@ -35,7 +35,7 @@ This skill uses these Loomi Connect tools:
 | What's planned | `get_campaign_calendar`, optionally `search_scenarios` |
 | Audiences | `search_segmentations`, `search_predictions` |
 | Discovery account | `list_discovery_accounts`, `list_discovery_sites` |
-| Demand | `get_discovery_search_performance`, `get_discovery_query_performance`, `get_discovery_trend`, `get_discovery_category_performance_table` |
+| Demand | `get_discovery_performance(tab="search")`, `get_discovery_performance_table(entity="query")`, `get_discovery_trend`, `get_discovery_performance_table(entity="category")` |
 
 If one of them isn't available, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use `call_tool` for **read** tools only: `search_tools` also returns write tools; never call them.
 
@@ -105,7 +105,7 @@ Use the **same window last year**, aligned by weekday (subtract 364 days). For m
    Make `moments_last_year.json` by running `retail_dates.py` for last year's window. The script rolls days into weeks, gives each week an **index** against the median week, and tags the moments in each week. Without Python, add up the days into weeks by hand.
 3. **Which categories peaked when** (pattern 2): one category query per sub-window, for example the build-up weeks, the peak weeks, and after. Compare **shares**, not totals.
 4. **Campaigns around those dates** (pattern 3): first the channel mix, then, if email or SMS exists, the status mix and the per-campaign `delivered` and `clicked` counts for the peak weeks. Note the best performer for each moment: name, channel, click rate and volume.
-5. **Discovery's view of last year** (pattern 5): `get_discovery_trend` and `get_discovery_category_performance_table` with last year's `start_date` and `end_date`. Use it to confirm the Engagement peaks, or in place of them when Engagement has no purchases.
+5. **Discovery's view of last year** (pattern 5): `get_discovery_trend` and `get_discovery_performance_table(entity="category")` with last year's `start_date` and `end_date`. Use it to confirm the Engagement peaks, or in place of them when Engagement has no purchases.
 
 If a market filter applies and the project sells in several markets, filter by currency, domain or country, as in the reference. If you can't separate markets, say that the history is all markets combined.
 
@@ -113,9 +113,9 @@ If a market filter applies and the project sells in several markets, filter by c
 
 Follow pattern 5 in the reference, which reuses the `discovery-trending-searches` method:
 
-1. Baseline: `get_discovery_search_performance` with `days=28`. Record the change in `browse_sessions`.
-2. Queries: `get_discovery_query_performance` with `days=28`, `sort="browse_sessions"` and `page_size=100`. Score each against the baseline, and list the **top rising** and **top falling** queries. Group them into themes ("formalwear rising", "shorts falling").
-3. Categories: `get_discovery_category_performance_table` for the last 28 days, `sort="browse_sessions"`. Note categories that are rising, and any big category converting far below its peers. Don't send campaign traffic to a failing page without flagging it.
+1. Baseline: `get_discovery_performance(tab="search")` with `days=28`. Record the change in `browse_sessions`.
+2. Queries: `get_discovery_performance_table(entity="query")` with `days=28`, `sort="browse_sessions"` and `page_size=100`. Score each against the baseline, and list the **top rising** and **top falling** queries. Group them into themes ("formalwear rising", "shorts falling").
+3. Categories: `get_discovery_performance_table(entity="category")` for the last 28 days, `sort="browse_sessions"`. Note categories that are rising, and any big category converting far below its peers. Don't send campaign traffic to a failing page without flagging it.
 
 Map each theme to the moments from step 3, for example "wedding band searches rising ahead of the gifting season".
 

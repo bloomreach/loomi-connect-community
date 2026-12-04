@@ -5,7 +5,7 @@ Usage:
   python3 new_arrivals.py products.json [more.json ...] --new new_p*.json [options]
   python3 new_arrivals.py products.json --fallback-no-prev [options]
 
-products.json is the raw JSON from get_discovery_product_performance_table for the window being
+products.json is the raw JSON from get_discovery_performance_table (entity=product) for the window being
 judged (all pages; any sort). The product table has no release date and leaves out products with
 no views in either period, so new arrivals are supplied separately.
 

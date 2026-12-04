@@ -6,7 +6,7 @@ Shows what each merchandising rule does to one Bloomreach Discovery search query
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_sites`, `get_discovery_query_performance`, `get_discovery_category_performance_table`, `search_discovery_product_grid_insights`, `get_discovery_product_performance_table`, `get_discovery_product_performance`, `get_ranking_rule` (optional); any your client doesn't list, through `search_tools` / `call_tool` |
+| **Loomi Connect tools** | `list_discovery_sites`, `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `search_discovery_product_grid_insights`, `get_discovery_performance_table(entity="product")`, `get_discovery_product_performance`, `get_ranking_rule` (optional); any your client doesn't list, through `search_tools` / `call_tool` |
 | **Other requirements** | Python 3 for `scripts/rule_impact.py` (standard library only); the comparison also works by hand |
 | **Tested with** | Claude Code, against a Bloomreach demo Discovery account |
 | **Maintainer** | @bloomreach |

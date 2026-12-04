@@ -6,11 +6,11 @@ Usage:
   python3 group_themes.py --baseline 56.89 --queries q1.json [q2.json] \
       --profiles profiles.jsonl [--min-shared 2] [--min-sessions 30] [--ignore brand]
 
-  --queries   raw get_discovery_query_performance responses (current and prev_* columns)
+  --queries   raw get_discovery_performance_table (entity=query) responses (current and prev_* columns)
   --profiles  output of scripts/preview_summary.py, one JSON line per query, run on a
               product grid call for that query (rows=1 is enough; leave facets on)
   --baseline  overall % change in search sessions for the same window, from
-              get_discovery_search_performance (trends.browse_sessions)
+              get_discovery_performance (tab=search) (trends.browse_sessions)
 
 Two queries join the same theme when their products share at least --min-shared
 dominant facet values (for example category=/men/pants and colors=multi; a category

@@ -6,7 +6,7 @@ Shows which site searches are rising, new and falling, adjusted for overall traf
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_search_performance`, `get_discovery_query_performance`, optionally `get_discovery_trend` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance(tab="search")`, `get_discovery_performance_table(entity="query")`, optionally `get_discovery_trend` |
 | **Tested with** | Claude Code (manual run of the method and script on a demo account) |
 | **Maintainer** | Bloomreach |
 

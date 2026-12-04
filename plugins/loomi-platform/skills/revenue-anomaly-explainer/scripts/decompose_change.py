@@ -23,11 +23,11 @@ Usage:
       [--trend trend.json --offset-days 7] [--top N]
 
 Inputs:
-  overall / search / category / device files: get_discovery_overall_performance,
-    get_discovery_search_performance, get_discovery_category_performance (each
+  overall / search / category / device files: get_discovery_performance (tab=overall),
+    get_discovery_performance (tab=search), get_discovery_performance (tab=category) (each
     response has data.current and data.previous with revenue, visits, conversions).
-  table files: get_discovery_query_performance, get_discovery_category_performance_table,
-    get_discovery_product_performance_table, get_discovery_brand_performance
+  table files: get_discovery_performance_table (entity=query), get_discovery_performance_table (entity=category),
+    get_discovery_performance_table (entity=product), get_discovery_performance_table (entity=brand)
     (data.rows with revenue/prev_revenue, visits/prev_visits, conversions/prev_conversions).
     Several files for one table are merged and de-duplicated by key.
   trend file: get_discovery_trend with metric="revenue" (data.current / data.previous lists).

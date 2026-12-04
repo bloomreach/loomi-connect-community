@@ -6,7 +6,7 @@ Suggests which campaigns to run in an upcoming window (default: the next 8 weeks
 |---|---|
 | **Products** | Engagement, Discovery (optional) |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_cloud_organizations`, `list_projects`, `get_event_schema`, `estimate_eql_cost`, `execute_analytics_eql`, `get_campaign_calendar`, `search_scenarios`, `search_segmentations`, `search_predictions`, `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_search_performance`, `get_discovery_query_performance`, `get_discovery_trend`, `get_discovery_category_performance_table` |
+| **Loomi Connect tools** | `list_cloud_organizations`, `list_projects`, `get_event_schema`, `estimate_eql_cost`, `execute_analytics_eql`, `get_campaign_calendar`, `search_scenarios`, `search_segmentations`, `search_predictions`, `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance(tab="search")`, `get_discovery_performance_table(entity="query")`, `get_discovery_trend`, `get_discovery_performance_table(entity="category")` |
 | **Tested with** | Claude Code: each data step run live and read-only against a Discovery demo account and an Engagement sandbox and production project (aggregate queries only). Not yet run end to end as a single prompt, and not yet tested in an OpenAI client. |
 | **Maintainer** | Bloomreach |
 

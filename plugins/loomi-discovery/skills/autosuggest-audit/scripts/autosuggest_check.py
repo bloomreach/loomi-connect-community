@@ -9,7 +9,7 @@ suggestions.json maps each prefix you tested to the list that
 
   {"ts": ["tshirt", "camo tshirt"], "sc": ["scharf", "scarf"], "coc": []}
 
-Each queries.json is a saved `get_discovery_query_performance` response
+Each queries.json is a saved `get_discovery_performance_table (entity=query)` response
 (the tool envelope, its `data` object, or a plain list of rows). Pass the
 top_searched page, a revenue-sorted page and any `search=` pages you pulled.
 Rows are merged by query text.

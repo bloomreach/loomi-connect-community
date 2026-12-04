@@ -15,7 +15,7 @@ Usage:
 --synonyms   list_synonyms_user / list_synonyms_br_generated responses.
 --rules      list_site_search_ranking_rules / list_site_search_media_rules
              responses.
---queries    get_discovery_query_performance responses.
+--queries    get_discovery_performance_table (entity=query) responses.
 
 Prints Markdown: one table of findings, then navigational redirect candidates.
 """

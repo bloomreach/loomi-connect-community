@@ -13,7 +13,7 @@ To find *which* collections are worth building in the first place, use [collecti
 |---|---|
 | **Products** | Discovery (Engagement optional, for a co-purchase check on companion families) |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_query_performance`, `get_autosuggest_results`, `list_synonyms_user`, `search_discovery_product_grid_insights`, `get_discovery_product_performance_table`, `search_dynamic_categories`, `list_categories`; optional: `list_cloud_organizations`, `list_projects`, `get_event_schema`, `estimate_eql_cost`, `execute_analytics_eql` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance_table(entity="query")`, `get_autosuggest_results`, `list_synonyms_user`, `search_discovery_product_grid_insights`, `get_discovery_performance_table(entity="product")`, `search_dynamic_categories`, `list_categories`; optional: `list_cloud_organizations`, `list_projects`, `get_event_schema`, `estimate_eql_cost`, `execute_analytics_eql` |
 | **Tested with** | Not yet run end to end against a live account. The tool behaviours it relies on (fq lists for AND, standard vs hybrid mode, title filtering, dynamic category conditions) were verified while building `collection-suggester` and are recorded in [docs/known-tool-behaviour.md](../../../../docs/known-tool-behaviour.md). `scripts/score_association.py` was tested on made-up grid responses. Not yet tested in an OpenAI client. |
 | **Maintainer** | Bloomreach |
 

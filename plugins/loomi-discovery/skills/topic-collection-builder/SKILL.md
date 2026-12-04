@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery; Bloomreach Engagement optional, for a co-purchase check). Python 3 is optional, for the bundled script.
 metadata:
   author: bloomreach
-  version: "0.1.4"
+  version: "0.1.5"
   products: discovery,engagement
   access: read-only
 ---
@@ -28,9 +28,9 @@ It never creates or changes anything. If the user wants ideas for *which* collec
 | Purpose | Loomi Connect tools |
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
-| How shoppers word the topic | `get_discovery_query_performance`, `get_autosuggest_results`, `list_synonyms_user` |
+| How shoppers word the topic | `get_discovery_performance_table(entity="query")`, `get_autosuggest_results`, `list_synonyms_user` |
 | Candidate products, previews | `search_discovery_product_grid_insights` |
-| Sales context | `get_discovery_product_performance_table` |
+| Sales context | `get_discovery_performance_table(entity="product")` |
 | What exists | `search_dynamic_categories`, `list_categories` |
 | Optional co-purchase check | `list_cloud_organizations`, `list_projects`, `get_event_schema`, `estimate_eql_cost`, `execute_analytics_eql` |
 
@@ -78,12 +78,12 @@ Show the user the map in a short table and carry on unless they change it.
 
 ### 3. Expand the topic into wordings
 
-1. Call `get_discovery_query_performance` with `search=<topic>`, `sort="browse_sessions"`, `page_size=100` and `days=30`. `search` is a substring match, so drop rows that aren't about the topic ("app" matches "strappy").
+1. Call `get_discovery_performance_table(entity="query")` with `search=<topic>`, `sort="browse_sessions"`, `page_size=100` and `days=30`. `search` is a substring match, so drop rows that aren't about the topic ("app" matches "strappy").
 2. Repeat for obvious variants: the topic split or joined ("pickle ball"), its plural, a common misspelling, and the main product words shoppers pair with it ("pickleball paddle", "pickleball shoes").
 3. Call `get_autosuggest_results` with the first 4–6 letters of the topic. Keep suggestions about the topic. It returns bare strings and nothing for prefixes with punctuation.
 4. Call `list_synonyms_user` with `limit=100` (page through, `page` is 0-based) and keep synonyms that contain the topic or its wordings. Note one-way synonyms that pull in a neighbour topic: they explain off-topic results later.
 5. Build the **wording list**: the topic, then up to 7 wordings by sessions, each with its sessions, conversion and revenue. Drop wordings with under about 1% of the topic's total sessions, unless they name a distinct product type.
-6. For each companion family, also call `get_discovery_query_performance` with `search=<topic> <family word>` (for example "pickleball shoes"). Sessions there mean shoppers already link the family to the topic: record them as demand for that family.
+6. For each companion family, also call `get_discovery_performance_table(entity="query")` with `search=<topic> <family word>` (for example "pickleball shoes"). Sessions there mean shoppers already link the family to the topic: record them as demand for that family.
 7. Propose **neighbour topics**: related but different things that share products or words (other sports, other prints, adjacent occasions). Add any the user gave. These become the exclude terms.
 
 If the topic has **no search data** (new or rare), carry on with the topic word and the product words alone, and say that the collection is built from the catalog, not from shopper demand.
@@ -167,7 +167,7 @@ For each **companion family**, write a rule from the family's category plus the 
 
 ### 7. Add sales context
 
-Call `get_discovery_product_performance_table` with `search=<topic>`, `sort="revenue"` and `page_size=100`, and with each family's main catalog term. `search` matches product titles, and the figures are **site-wide**, not from the topic's searches. No tool gives clicks or revenue for one query's products, so use these figures only to order the list and to suggest products to pin or boost, never as proof of association.
+Call `get_discovery_performance_table(entity="product")` with `search=<topic>`, `sort="revenue"` and `page_size=100`, and with each family's main catalog term. `search` matches product titles, and the figures are **site-wide**, not from the topic's searches. No tool gives clicks or revenue for one query's products, so use these figures only to order the list and to suggest products to pin or boost, never as proof of association.
 
 ### 8. Check what already exists
 

@@ -30,6 +30,6 @@
     "sample_queries": "How many top-revenue search queries to fetch a product grid for, to see which algorithm each one uses.",
     "sample_categories": "How many top-revenue categories to fetch a product grid for, to see which algorithm each one uses.",
     "max_details": "At most this many algorithm details to fetch with search_ranking_algorithms (Error, In Training and custom ones first); the rest are listed as skipped. Read by SKILL.md, not the script.",
-    "perf_days": "The days window for get_discovery_query_performance and get_discovery_category_performance_table. Read by SKILL.md, not the script."
+    "perf_days": "The days window for get_discovery_performance_table(entity=query) and get_discovery_performance_table(entity=category). Read by SKILL.md, not the script."
   }
 }

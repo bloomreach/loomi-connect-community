@@ -13,7 +13,7 @@ For every change, record **visits, orders and revenue** for the treated group an
 ### Synonym
 
 - **Fires?** Product grid for the synonym's source term. In `data.debug["synonym.explain"].directSynonymsV3`, look for a step with `type: "dashboard"` and the synonym's ID in `ids`. Check direction in `synonyms_map[<id>].is_bidirectional`. For a two-way synonym, also check one target term.
-- **Treated:** the source term and every target term the synonym touches, from `get_discovery_query_performance` with `search=<word>`. A one-way synonym mainly changes the source term's results; a two-way one changes all of them.
+- **Treated:** the source term and every target term the synonym touches, from `get_discovery_performance_table(entity="query")` with `search=<word>`. A one-way synonym mainly changes the source term's results; a two-way one changes all of them.
 - **Primary metric:** `conversion` or `rpv` (a synonym changes what shoppers see, not how many search). Also report product views per visit (`product_page_views ÷ visits`) and bounce: a recall fix shows up there first.
 - **Control:** the search card minus the treated rows; and 5–10 comparable untouched queries of similar size (for example the next queries in the same product type).
 - **Watch for:** Bloomreach-generated synonyms and lemmas that already covered the wording (the user synonym then adds nothing); `numFound` changing far more than expected (over-expansion).
@@ -23,13 +23,13 @@ For every change, record **visits, orders and revenue** for the treated group an
 - **Fires?** Product grid for the query: the rule ID is in `customizations_priority.value.ranking` and in `customizations.explain`; per-product `merchandisingRulesApplied` shows `hardBoost` and `productSlot`. To see the rule's effect on today's grid, call again with its ID in `disabled_customization_ids` and compare the top results.
 - **Treated:** the rule's queries. `get_ranking_rule` shows `matchType` for each: `EXACT_MATCH` affects that query only; `PHRASE_MATCH` also affects longer queries that contain it. Sum the affected rows.
 - **Primary metric:** `rpv` or `revenue`.
-- **Also check the products:** `get_discovery_product_performance_table` with `search=<title>` for boosted and buried products (product rows are site-wide, not just from this query, so treat them as supporting evidence).
+- **Also check the products:** `get_discovery_performance_table(entity="product")` with `search=<title>` for boosted and buried products (product rows are site-wide, not just from this query, so treat them as supporting evidence).
 - **Audience rules:** if `audiences` is not empty, only that audience sees the rule. Account-level numbers dilute the effect; say so and expect "no clear effect" unless the audience is large.
 
 ### Redirect
 
 - **Fires?** `search_redirects` with `rule_id`: enabled, in date, right URL and match type.
-- **Treated:** redirected searches don't appear in query performance after the redirect. Measure the **destination**: the category row (category table) or the landing page (`get_discovery_page_performance` if available). The "before" for the query itself is its row in the before window.
+- **Treated:** redirected searches don't appear in query performance after the redirect. Measure the **destination**: the category row (category table) or the landing page (`get_discovery_performance_table(entity="page")` if available). The "before" for the query itself is its row in the before window.
 - **Primary metric:** destination `visits` and `revenue`.
 - **Control:** the category card (for a category destination) or the overall card.
 
@@ -48,7 +48,7 @@ For every change, record **visits, orders and revenue** for the treated group an
 ### Category ranking rule
 
 - **Fires?** Product grid with `search_by="category"` and the category ID as `query`. The rule ID is in `customizations_priority.value.ranking` and in `customizations.explain` with its `startedAt`, `endedAt` and items.
-- **Treated:** the category row in `get_discovery_category_performance_table` (match on `cat_id`; names repeat, for example three "tops" categories for men, women and kids). Use `search=<name>` to keep the response small.
+- **Treated:** the category row in `get_discovery_performance_table(entity="category")` (match on `cat_id`; names repeat, for example three "tops" categories for men, women and kids). Use `search=<name>` to keep the response small.
 - **Control:** the category card minus the treated row (`subtract_treated`), and sibling categories with no change in the window (for example the other "tops" categories).
 - **Primary metric:** `revenue` or `rpv`.
 
@@ -60,7 +60,7 @@ For every change, record **visits, orders and revenue** for the treated group an
 
 ### Product boosts across queries or categories
 
-- **Treated:** the boosted products in `get_discovery_product_performance_table`, filtered with `search=<title>` (one call per product, or one call sorted by revenue with `page_size=100` and a filter on `prod_id`).
+- **Treated:** the boosted products in `get_discovery_performance_table(entity="product")`, filtered with `search=<title>` (one call per product, or one call sorted by revenue with `page_size=100` and a filter on `prod_id`).
 - **Control:** similar products in the same category that weren't boosted, or the overall card.
 - **Primary metric:** `visits` (a boost mainly moves views) and `revenue`. A boost that raises the product's views but lowers the query's RPV is shifting clicks, not adding sales.
 

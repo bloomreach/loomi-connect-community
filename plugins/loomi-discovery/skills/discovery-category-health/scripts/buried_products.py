@@ -6,7 +6,7 @@ Usage:
 
 --grid is the raw JSON from search_discovery_product_grid_insights with search_by="category",
 fl including pid,title,brand,price and a large rows value (about 200).
-Each products file is the raw JSON from get_discovery_product_performance_table (sorted by
+Each products file is the raw JSON from get_discovery_performance_table (entity=product) (sorted by
 revenue; one or more pages). That report has no category filter, so products are matched to
 the category by product ID.
 

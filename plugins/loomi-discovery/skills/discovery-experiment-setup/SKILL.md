@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.2.0"
+  version: "0.2.1"
   products: discovery
   access: writes
 ---
@@ -47,8 +47,8 @@ This skill uses these Loomi Connect tools:
 | Purpose | Tools |
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
-| Pre-flight checks | `search_discovery_experiments`, `list_site_search_ranking_rules`, `list_category_ranking_rules`, `list_ranking_rules_global`, `get_ranking_rule`, `get_discovery_query_performance`, `get_discovery_category_performance_table` |
-| Pattern 3 checks | `search_ranking_algorithms`, `get_discovery_search_performance`, `get_discovery_category_performance` |
+| Pre-flight checks | `search_discovery_experiments`, `list_site_search_ranking_rules`, `list_category_ranking_rules`, `list_ranking_rules_global`, `get_ranking_rule`, `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")` |
+| Pattern 3 checks | `search_ranking_algorithms`, `get_discovery_performance(tab="search")`, `get_discovery_performance(tab="category")` |
 | Preview | `search_discovery_product_grid_insights` |
 | Writes (after confirmation) | `create_ranking_rule`, `create_discovery_experiment`, `start_discovery_experiment` |
 | Pattern 2 and 3a writes (after confirmation) | `create_ranking_rule_variant`, `update_ranking_rule` |
@@ -83,7 +83,7 @@ Make these calls one at a time, and stop if a check fails:
    - An enabled rule with no audience → use **Pattern 2** (current rule vs a variant), so the test doesn't stack two rules. See the reference.
    - If `isAbTestLive` is true, the rule is in a running test. Stop.
 3. **Global rules.** For a global rule (`query: "*"`), call `list_ranking_rules_global`. Only one un-targeted global rule is allowed per query type. If one exists, the new one needs an `audience_id`, or the API returns a 400.
-4. **Traffic.** Call `get_discovery_query_performance` with `search=<query>` and `days=90`, and pick out the exact row (or use `get_discovery_category_performance_table` and match `cat_id`). Note visits, conversion rate, RPV and bounce rate. Compare them with the general product query (for example "belt" for "mens belt") to show the size of the opportunity.
+4. **Traffic.** Call `get_discovery_performance_table(entity="query")` with `search=<query>` and `days=90`, and pick out the exact row (or use `get_discovery_performance_table(entity="category")` and match `cat_id`). Note visits, conversion rate, RPV and bounce rate. Compare them with the general product query (for example "belt" for "mens belt") to show the size of the opportunity.
 
 ### 3. Look at today's results
 
@@ -167,7 +167,7 @@ Use it to test a Ranking Studio algorithm, usually a corrected copy from `discov
    - **A rule with an audience or a schedule** → stop: Discovery can't test it, and `create_ranking_rule_variant` rejects it. The user can test it in the dashboard after removing the audience or schedule there.
    - `isLive: true` → it's in a running test. Stop.
    If that rule already uses the algorithm to test, there's nothing to test: say so.
-4. **Traffic.** For every search or every category page, `get_discovery_search_performance` or `get_discovery_category_performance` with `days=90`; for named queries or categories, as in step 2.4. Note visits and conversion rate.
+4. **Traffic.** For every search or every category page, `get_discovery_performance(tab="search")` or `get_discovery_performance(tab="category")` with `days=90`; for named queries or categories, as in step 2.4. Note visits and conversion rate.
 5. **No preview.** A rule can't be previewed before it exists, and the product grid can't rank with an algorithm no rule assigns. Show the two algorithms' top signal weights side by side instead (from `search_ranking_algorithms` with `algorithm_id` and `family`, or the fixer's plan), never a `CUSTOM` signal's `min` or `max`.
 6. **Size it** with `estimate_duration.py` as in step 6. Recommend RPV, 100% of traffic and a 50/50 split. An algorithm change touches every page in the scope, so even small lifts matter: show the +5% row.
 7. **Show the plan** (see **Output**), then write, each step after its own "yes":

@@ -11,13 +11,13 @@ Usage:
          (defaults: references/rules.json)
 
 Inputs are raw Loomi Connect responses, saved to files:
-  --qoq NAME=FILE   a KPI card (get_discovery_overall_performance, _search_performance, _category_performance,
+  --qoq NAME=FILE   a KPI card (get_discovery_performance (tab=overall), _search_performance, _category_performance,
                     or the overall card with device_type) for the quarter, with compare_start_date and
                     compare_end_date set to the previous quarter. NAME: overall, search, category, desktop,
                     mobile or tablet.
   --yoy NAME=FILE   the same card for the same quarter, compared with the same quarter last year.
-  tables            get_discovery_query_performance, get_discovery_category_performance_table,
-                    get_discovery_product_performance_table, get_discovery_brand_performance for the quarter
+  tables            get_discovery_performance_table (entity=query), get_discovery_performance_table (entity=category),
+                    get_discovery_performance_table (entity=product), get_discovery_performance_table (entity=brand) for the quarter
                     against the previous quarter. Comma-separate several pages of one table.
   --experiments     search_discovery_experiments list pages.
   --rules NAME=FILE a Discovery rule list (ranking, media, facet rules or redirects); NAME labels the type.
@@ -425,10 +425,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--qoq", action="append", default=[], type=card_pair, help="NAME=FILE: a KPI card for the quarter compared with the previous quarter (repeatable)")
     ap.add_argument("--yoy", action="append", default=[], type=card_pair, help="NAME=FILE: the same card compared with the same quarter last year (repeatable)")
-    ap.add_argument("--queries", help="get_discovery_query_performance (comma-separate pages)")
-    ap.add_argument("--categories", help="get_discovery_category_performance_table (comma-separate pages)")
-    ap.add_argument("--products", help="get_discovery_product_performance_table (comma-separate pages)")
-    ap.add_argument("--brands", help="get_discovery_brand_performance (comma-separate pages)")
+    ap.add_argument("--queries", help="get_discovery_performance_table (entity=query) (comma-separate pages)")
+    ap.add_argument("--categories", help="get_discovery_performance_table (entity=category) (comma-separate pages)")
+    ap.add_argument("--products", help="get_discovery_performance_table (entity=product) (comma-separate pages)")
+    ap.add_argument("--brands", help="get_discovery_performance_table (entity=brand) (comma-separate pages)")
     ap.add_argument("--dead-ends", help="comma-separated query files from the no_search_results / no_revenue presets")
     ap.add_argument("--experiments", action="append", default=[], help="a search_discovery_experiments list page (repeatable)")
     ap.add_argument("--rules", action="append", default=[], type=pair, help="NAME=FILE: a Discovery rule or redirect list, NAME labels its type (repeatable)")

@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.1"
+  version: "0.1.2"
   products: discovery
   access: writes
 ---
@@ -55,7 +55,7 @@ This skill uses these Loomi Connect tools:
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
 | Current state of each rule | `get_ranking_rule`, `get_facet_rule`, `get_discovery_media_rule` |
 | Running tests | `search_discovery_experiments` |
-| Impact checks | `get_discovery_query_performance`, `get_discovery_category_performance_table`, `search_discovery_product_grid_insights` |
+| Impact checks | `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `search_discovery_product_grid_insights` |
 | Writes (after confirmation) | `update_ranking_rule`, `delete_ranking_rule`, `update_facet_rule`, `delete_facet_rule` |
 
 The write tools may not be listed directly. Find them with the Loomi Connect `search_tools` tool and run them with `call_tool`. **Before the first write, read each write tool's current schema** from `search_tools` and check it still matches [references/change-request.md](references/change-request.md): the update tools merge your fields onto the stored rule, and `null` means "keep".

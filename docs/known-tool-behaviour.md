@@ -61,7 +61,7 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
 **Dates and windows**
 - KPI cards (`get_discovery_*_performance`) don't say which dates they cover. Data usually ends about 2 days before today. Use `get_discovery_trend` to see the actual dates.
 - `get_discovery_trend` leaves out days with no data and shows `$0.00` for others, so pair days by date, never by position.
-- `get_discovery_product_performance_table` can return `total_rows: 0` with no error on an account without tracking.
+- `get_discovery_performance_table(entity="product")` can return `total_rows: 0` with no error on an account without tracking.
 - The card and table tools accept `compare_start_date` and `compare_end_date`. Without them the comparison is the same number of days before, which isn't the previous quarter when quarters differ in length. A comparison period with no data returns zeros and `"NA"` trends with `success: true`.
 - `get_discovery_api_requests` returns counts as strings (`results[].total.request_count.value`) under `data.body`. API traffic can arrive while every pixel type has 0 events, so it doesn't prove the pixel works.
 - `search_discovery_experiments`: archiving an experiment updates `modifiedAt`, so use `startedAt` and `endedAt` for when a test ran.
@@ -119,16 +119,18 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
 - With no redirect, the response has no `keywordRedirect` key at all (not `null`). Category grids put the category ID in `synonym.explain.queryIntents`, and their `rankingAlgorithmName` is empty.
 
 **Query, product and brand performance**
+- In December 2026 Loomi Connect replaced the Discovery performance tools with two: `get_discovery_performance_table(entity=…)` for the query, category, product, brand and page tables, and `get_discovery_performance(tab=…)` for the overall, search, category and products cards. The rows and cards carry the same fields as before (`browse_sessions`, `revenue` as "$151502.00", `conversion_rate` as "20.87%", each with a `prev_*` twin). The old names are in [retired-tools.txt](retired-tools.txt).
+- With `filter_preset="no_search_results"` the query table's rows change shape: only `query`, `zero_result_sessions`, `zero_result_bounces` and `zero_result_days`, with no previous period, visits or revenue (checked 2026-12-04 on the demo account). Read the sessions from `zero_result_sessions`.
 - The `no_search_results` preset misses many dead-end queries (0 product views, 100% bounce) that only appear under `no_revenue`. Both presets include rows with 0 current sessions. Use both.
 - Sorting by `change_*` puts tiny queries first. The product table accepts `sort="prev_revenue"`, which catches products that fell out of the top list.
 - Redirected searches never appear in query performance, so no tool gives a redirect's click-through or exit rate.
 - With `search=`, the exact query isn't reliably near the top, even when sorted by sessions. Page through or filter for an exact match.
-- `search=` is a plain substring match on query performance ("app" matched "jersey strappy top"). On `get_discovery_category_performance_table` it's looser still: `search="sale"` also returned "formal dresses". **(bug?)**
-- `get_discovery_category_performance_table` uses the `brg_dyn_…` ID as `cat_id` for dynamic categories, and returns category names lower-cased and trimmed.
+- `search=` is a plain substring match on query performance ("app" matched "jersey strappy top"). On `get_discovery_performance_table(entity="category")` it's looser still: `search="sale"` also returned "formal dresses". **(bug?)**
+- `get_discovery_performance_table(entity="category")` uses the `brg_dyn_…` ID as `cat_id` for dynamic categories, and returns category names lower-cased and trimmed.
 - The product table leaves out products with no views in either period. Rows with 0 visits have null rates.
 - `search_discovery_catalogs` product counts can differ from the grid's `numFound` (8,183 vs 6,631 in testing).
-- `get_discovery_category_performance_table` with `filter_preset="lowest_converting"` returns 0 rows. **(bug?)**
-- `get_discovery_brand_performance` with `days=30` returned a wrong previous period: $11.07M against $19.94M from the product table and the overview. That inflates brand trends (one brand showed +345% where the true figure was +133%). With `days=7` the figures matched. Work out brand trends from the product table. **(bug?)**
+- `get_discovery_performance_table(entity="category")` with `filter_preset="lowest_converting"` returns 0 rows. **(bug?)**
+- `get_discovery_performance_table(entity="brand")` with `days=30` returned a wrong previous period: $11.07M against $19.94M from the product table and the overview. That inflates brand trends (one brand showed +345% where the true figure was +133%). With `days=7` the figures matched. Work out brand trends from the product table. **(bug?)**
 - Some brand names have trailing spaces ("Pacific "). Trim them before grouping.
 
 **Categories and API usage**

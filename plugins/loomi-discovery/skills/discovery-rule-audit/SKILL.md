@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.2.2"
+  version: "0.2.3"
   products: discovery
   access: read-only
 ---
@@ -29,7 +29,7 @@ This skill uses these Loomi Connect tools:
 | Facet rules | `list_site_search_facets` | `list_category_facets` | `list_facets_global` |
 | Redirects | `search_redirects` | — | — |
 
-Plus: `list_discovery_accounts`, `list_discovery_sites`, `search_discovery_experiments`, `get_discovery_query_performance`, `get_discovery_category_performance_table`, and for detail `get_ranking_rule`, `get_discovery_media_rule` and `get_facet_rule`.
+Plus: `list_discovery_accounts`, `list_discovery_sites`, `search_discovery_experiments`, `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, and for detail `get_ranking_rule`, `get_discovery_media_rule` and `get_facet_rule`.
 
 If one of them isn't available, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use read tools only: `search_tools` also returns write tools; never call them.
 
@@ -69,8 +69,8 @@ Things to know about these lists:
 
 ### 3. Get traffic and experiments
 
-1. Call `get_discovery_query_performance` with `days=90`, `page_size=1000` and `sort="visits"`. Check that `total_rows` is no more than the rows returned, and fetch more pages if it is. A rule's query that **isn't in this table** had no tracked searches in the period.
-2. Call `get_discovery_category_performance_table` with `days=90` and `page_size=500`. Rows have `cat_id` (the ID that category rules use) and `category` (the name).
+1. Call `get_discovery_performance_table(entity="query")` with `days=90`, `page_size=1000` and `sort="visits"`. Check that `total_rows` is no more than the rows returned, and fetch more pages if it is. A rule's query that **isn't in this table** had no tracked searches in the period.
+2. Call `get_discovery_performance_table(entity="category")` with `days=90` and `page_size=500`. Rows have `cat_id` (the ID that category rules use) and `category` (the name).
 3. Call `search_discovery_experiments` with `limit=100` (all statuses). Each bucket's `ruleIdentifierInfo.id` links an experiment to a rule. Don't skip it: without it, a rule marked `isAbTestLive: true` can't be checked against the tests that are really running.
 
 Save each response.
@@ -92,7 +92,7 @@ The script flags candidates. Confirm the ones that matter before you recommend a
 - **Duplicates and overlaps.** For each query with more than one enabled rule of the same type, call `get_ranking_rule` (or `get_discovery_media_rule`) on each. Compare `audiences` and `customizationItems`:
   - different audiences → personalisation, which is fine. Note it, but don't flag it;
   - same audience, or none → a real conflict. Note which products or attributes they disagree on, such as one rule boosting a product that another buries.
-- **No-traffic rules.** Check `matchType`. A `PHRASE_MATCH` rule for "backpack" still fires for "berry backpack", so check the longer queries with `get_discovery_query_performance` and `search=<query>`. Often the rule targets the wrong wording, for example "backpack" when shoppers type "backpacks". Recommend retargeting rather than deleting.
+- **No-traffic rules.** Check `matchType`. A `PHRASE_MATCH` rule for "backpack" still fires for "berry backpack", so check the longer queries with `get_discovery_performance_table(entity="query")` and `search=<query>`. Often the rule targets the wrong wording, for example "backpack" when shoppers type "backpacks". Recommend retargeting rather than deleting.
 - **Redirects.** Redirected searches never reach a results page, so they don't appear in query performance. Don't call them "no traffic". Instead, check each destination with `search_redirects` and `rule_id`, and flag destinations that look wrong or out of date. For a full redirect review, use `discovery-redirect-audit`.
 - **Global rules.** Several enabled rules on `*` for the same query type must each target an audience (only one un-targeted global rule is allowed). Confirm with `get_ranking_rule`.
 - **Experiments.** For a DRAFT experiment, call `get_ranking_rule` on its bucket rules. A 404 means the rule was deleted and the draft can't be started. For a COMPLETED test, check that the losing variant's rule is disabled.

@@ -8,7 +8,7 @@ Read this in steps 2 and 4 of the skill. Items marked **checked** were tried rea
 |---|---|---|
 | Discovery product grid | `search_discovery_product_grid_insights` with `search_by="product_id"`, `query=<pid>`, `rows=1`, and `fl` naming the image fields, e.g. `fl="pid,title,thumb_image,large_image,swatch_image"` | `thumb_image` is a single URL; `large_image` is a **list** and was present only on some products. `swatch_image` and `variants` came back empty on this account. Fields that don't exist are silently left out, so ask for every candidate name |
 | Discovery catalog record | `search_discovery_catalog_products` with `catalog_name` and `product_id` | Only `thumb_image` in the record checked (no `large_image`), plus every other attribute, `category_paths` and internal fields such as `margin` (never repeat these) |
-| Product performance table | `get_discovery_product_performance_table` | Each row has `image_url` and `product_url`. Handy when you start from top sellers |
+| Product performance table | `get_discovery_performance_table(entity="product")` | Each row has `image_url` and `product_url`. Handy when you start from top sellers |
 | Engagement catalog | `search_catalogs` with `catalog_id` (field definitions), then `search_catalog_items` | Field names vary by catalog (`image`, `image_url`, `images`, `image_link` …): read the catalog definition first. **Not tested live** |
 
 Other things to know:

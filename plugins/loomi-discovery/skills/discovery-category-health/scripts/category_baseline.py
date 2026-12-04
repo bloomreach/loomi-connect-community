@@ -5,7 +5,7 @@ Usage:
   python3 category_baseline.py [--categories list_categories.json] [--min-sessions 100]
                                [--threshold 25] table_page1.json [table_page2.json ...]
 
-Each table file is the raw JSON returned by get_discovery_category_performance_table
+Each table file is the raw JSON returned by get_discovery_performance_table (entity=category)
 (rows with visits, browse_sessions, conversion_rate, bounce_rate, ... and prev_* columns).
 --categories is the raw JSON from list_categories; it supplies paths, so categories are
 grouped by depth and same-named categories (e.g. men/pants vs women/pants) are told apart.

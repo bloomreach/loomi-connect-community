@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery; optionally Engagement catalogs). Python 3 is optional, for the bundled script.
 metadata:
   author: bloomreach
-  version: "0.1.4"
+  version: "0.1.5"
   products: discovery,engagement
   access: read-only
 ---
@@ -37,8 +37,8 @@ This skill uses these Loomi Connect tools:
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
 | Product data | `search_discovery_product_grid_insights`, `search_discovery_catalogs`, `search_discovery_catalog_products`, `list_facet_attributes` (through `search_tools` / `call_tool`) |
-| Commercial weight | `get_discovery_product_performance_table` |
-| Shopper language | `get_discovery_query_performance`, `list_synonyms_user` |
+| Commercial weight | `get_discovery_performance_table(entity="product")` |
+| Shopper language | `get_discovery_performance_table(entity="query")`, `list_synonyms_user` |
 | Engagement catalogs (alternative source) | `list_cloud_organizations`, `list_projects`, `search_catalogs`, `search_catalog_items` |
 
 If a tool isn't available, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Check each tool's parameters before calling it. Use **read tools only**: `search_tools` also returns write tools, and Discovery writes go live immediately.
@@ -86,8 +86,8 @@ For an **Engagement catalog**, resolve the project with `list_cloud_organization
 
 ### 3. Get commercial weight and shopper language
 
-1. Call `get_discovery_product_performance_table` with `sort="revenue"`, `days` (default 30) and a `page_size` that covers `total_rows` (call once with `page_size=1` first; one page of 7,000 worked in testing). Save it. Revenue comes as a string ("$509264.00"); the script parses it. Products missing from the table had no views. The table also has `image_url` and `product_url`.
-2. Call `get_discovery_query_performance` with `sort="browse_sessions"` and `page_size=200` for the top queries (one or two pages). Save it. For a category audit, also call it with `search=<product type>` ("joggers", "dress") to get that type's queries.
+1. Call `get_discovery_performance_table(entity="product")` with `sort="revenue"`, `days` (default 30) and a `page_size` that covers `total_rows` (call once with `page_size=1` first; one page of 7,000 worked in testing). Save it. Revenue comes as a string ("$509264.00"); the script parses it. Products missing from the table had no views. The table also has `image_url` and `product_url`.
+2. Call `get_discovery_performance_table(entity="query")` with `sort="browse_sessions"` and `page_size=200` for the top queries (one or two pages). Save it. For a category audit, also call it with `search=<product type>` ("joggers", "dress") to get that type's queries.
 3. Optionally call `list_synonyms_user` (small `limit`) to see the terms the team already treats as equivalent ("long dress" → "maxi dress"). Never repeat the editor emails in it.
 
 ### 4. Fetch the product data for the chosen scope

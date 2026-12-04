@@ -20,7 +20,7 @@ Usage:
                category ID is read from the response's debug section, or from the file name
                (for example grid_brg_dyn_abc123.json, grid_70300.json or
                grid_womens-sneakers.json; a leading "grid_" is dropped).
---table        get_discovery_category_performance_table response (all pages, or one big page).
+--table        get_discovery_performance_table (entity=category) response (all pages, or one big page).
 --categories   list_categories response, for static category paths and navigation checks.
 """
 import argparse

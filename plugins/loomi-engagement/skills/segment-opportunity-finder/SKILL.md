@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server with Bloomreach Engagement, and optionally Bloomreach Discovery for trending searches. Python 3 is optional, for the bundled ranking script.
 metadata:
   author: bloomreach
-  version: "0.1.7"
+  version: "0.1.8"
   products: engagement,discovery
   access: read-only
 ---
@@ -36,7 +36,7 @@ This skill uses these Loomi Connect tools:
 | Counts | `estimate_eql_cost`, then `execute_analytics_eql` |
 | Existing models and audiences | `search_predictions`, `search_segmentations`, `search_aggregates` |
 | Existing coverage | `search_scenarios`, `search_scenario_nodes` (via `call_tool`), `search_email_campaigns`, `search_sms_campaigns` |
-| Demand (optional) | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_search_performance`, `get_discovery_query_performance` |
+| Demand (optional) | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance(tab="search")`, `get_discovery_performance_table(entity="query")` |
 
 If a tool isn't available, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Only ever use read tools: `search_tools` also returns write tools; never call them.
 
@@ -113,7 +113,7 @@ Add up **every** row of each result, including `null`, `""` and `other`. An empt
 If the user has Discovery:
 
 1. Resolve the account and site with `list_discovery_accounts` and `list_discovery_sites`; ask if there's more than one.
-2. `get_discovery_search_performance` with `days=7` for the baseline change in search sessions, then `get_discovery_query_performance` with `days=7`, `sort="browse_sessions"`, `page_size=100`.
+2. `get_discovery_performance(tab="search")` with `days=7` for the baseline change in search sessions, then `get_discovery_performance_table(entity="query")` with `days=7`, `sort="browse_sessions"`, `page_size=100`.
 3. Find rising queries the way `discovery-trending-searches` does: expected = previous sessions × (1 + baseline change); keep queries above expectation with a healthy conversion rate. Don't sort by `change_*` (tiny queries win).
 4. Map the top 2–3 rising queries to Engagement category values **by hand**, and say how. Discovery has no customer IDs, so this is a join by category, not by person.
 5. Size the affinity audience for each (P5).

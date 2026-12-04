@@ -6,7 +6,7 @@ Builds a brand scorecard for a Bloomreach Discovery account. For each brand it c
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_brand_performance`, `get_discovery_product_performance_table`, `get_discovery_products_overview`, `get_discovery_query_performance`, `search_discovery_product_grid_insights` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance_table(entity="brand")`, `get_discovery_performance_table(entity="product")`, `get_discovery_performance(tab="products")`, `get_discovery_performance_table(entity="query")`, `search_discovery_product_grid_insights` |
 | **Tested with** | Claude Code: a manual read-only run of the method against a demo account at account level (no sites). Site-level reporting wasn't tested |
 | **Maintainer** | Bloomreach |
 
@@ -30,7 +30,7 @@ Both scripts use only the Python standard library and never touch the network.
 
 - Visibility means product page visits; Loomi Connect doesn't expose impressions. First-page shelf share on the top queries fills part of that gap.
 - An expensive brand earns more per view even when it converts normally, so the skill requires conversion to agree before calling a brand under- or over-exposed.
-- In testing, `get_discovery_brand_performance` (30-day window) returned previous-period totals that didn't match the product table or the overview, so the skill takes trends from the product table and warns when they disagree.
+- In testing, `get_discovery_performance_table(entity="brand")` (30-day window) returned previous-period totals that didn't match the product table or the overview, so the skill takes trends from the product table and warns when they disagree.
 - Brand-name search matching is by whole words; brand names that are everyday words ("AND", "Basics") must be excluded with `--ignore`.
 - Revenue at stake is an upper bound for the period, not a forecast.
 - Hand-offs: [discovery-experiment-setup](../discovery-experiment-setup/) for boost and bury tests, [discovery-query-diagnosis](../discovery-query-diagnosis/) for brand queries that return the wrong results. For product-level boosts and buries, see [product-opportunity-finder](../product-opportunity-finder/).

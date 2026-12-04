@@ -6,7 +6,7 @@ Finds wrong prices across a whole Bloomreach Discovery catalog (or an Engagement
 |---|---|
 | **Products** | Discovery (Engagement catalogs as an alternative source) |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_sites`, `search_discovery_catalogs`, `search_discovery_product_grid_insights`, `get_discovery_product_performance_table`, `get_discovery_query_performance`; for Engagement catalogs `list_cloud_organizations`, `list_projects`, `search_catalogs`, `search_catalog_items` |
+| **Loomi Connect tools** | `list_discovery_sites`, `search_discovery_catalogs`, `search_discovery_product_grid_insights`, `get_discovery_performance_table(entity="product")`, `get_discovery_performance_table(entity="query")`; for Engagement catalogs `list_cloud_organizations`, `list_projects`, `search_catalogs`, `search_catalog_items` |
 | **Other requirements** | Python 3 for `scripts/price_anomalies.py` (standard library only) |
 | **Tested with** | Claude Code, November 2026: read-only calls against a Bloomreach demo Discovery account (a 200-row grid page with prices and inline variants, catalog details, an empty product performance table) and one Engagement demo catalog (3 items). The script was run on a real 200-row page and tested on invented fixtures. **Not run end to end** on a full catalog or in an OpenAI client |
 | **Maintainer** | Bloomreach |

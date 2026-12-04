@@ -6,7 +6,7 @@ Checks variant (SKU) and stock health for the Bloomreach Discovery products that
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_sites`, `get_discovery_query_performance`, `get_discovery_category_performance_table`, `get_discovery_product_performance_table`, `search_discovery_product_grid_insights`, `search_discovery_catalogs`, `search_discovery_catalog_products`, `search_discovery_catalog_product_variants` (through `search_tools` / `call_tool`) |
+| **Loomi Connect tools** | `list_discovery_sites`, `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `get_discovery_performance_table(entity="product")`, `search_discovery_product_grid_insights`, `search_discovery_catalogs`, `search_discovery_catalog_products`, `search_discovery_catalog_product_variants` (through `search_tools` / `call_tool`) |
 | **Other requirements** | Python 3 for `scripts/variant_health.py` (standard library only) |
 | **Tested with** | Claude Code, against a Bloomreach demo Discovery account |
 | **Maintainer** | @bloomreach |

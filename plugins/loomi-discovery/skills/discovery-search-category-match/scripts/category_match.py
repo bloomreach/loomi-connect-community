@@ -12,8 +12,8 @@ Two steps, each reading results the assistant has already saved from Loomi Conne
                   [--queries queries.json] [--category-perf category_perf.json] [--categories categories.json]
                   [--page-size 24] [--out compare.json]
 
-Inputs: --queries is get_discovery_query_performance, --categories is list_categories, --synonyms is
-list_synonyms_user, --category-perf is get_discovery_category_performance_table, and each --pair names
+Inputs: --queries is get_discovery_performance_table (entity=query), --categories is list_categories, --synonyms is
+list_synonyms_user, --category-perf is get_discovery_performance_table (entity=category), and each --pair names
 the query, the category ID, then a saved search_discovery_product_grid_insights result for the query
 (search_by="query") and one for the category (search_by="category"). Thresholds are in
 references/rules.json. Standard library only; no network access.
@@ -388,7 +388,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("find", help="match top queries to categories")
-    f.add_argument("--queries", action="append", required=True, help="saved get_discovery_query_performance (repeat per page)")
+    f.add_argument("--queries", action="append", required=True, help="saved get_discovery_performance_table (entity=query) (repeat per page)")
     f.add_argument("--categories", required=True, help="saved list_categories")
     f.add_argument("--synonyms", help="saved list_synonyms_user (optional)")
     f.add_argument("--top", type=positive_int, default=RULES["top_queries"], help="queries to check (default: rules)")
@@ -398,8 +398,8 @@ def main():
     c = sub.add_parser("compare", help="compare search and category page one for each pair")
     c.add_argument("--pair", action="append", required=True, type=pair_arg,
                    help="'query|category id|search grid file|category grid file' (repeat per pair)")
-    c.add_argument("--queries", action="append", default=[], help="saved get_discovery_query_performance")
-    c.add_argument("--category-perf", action="append", default=[], help="saved get_discovery_category_performance_table")
+    c.add_argument("--queries", action="append", default=[], help="saved get_discovery_performance_table (entity=query)")
+    c.add_argument("--category-perf", action="append", default=[], help="saved get_discovery_performance_table (entity=category)")
     c.add_argument("--categories", help="saved list_categories, for category paths")
     c.add_argument("--page-size", type=positive_int, default=RULES["page_size"], help="products on page one (default: rules)")
     c.add_argument("--out", help="also write the JSON result to this file")

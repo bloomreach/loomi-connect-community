@@ -4,7 +4,7 @@
 Usage:
   python3 product_opportunities.py [options] products1.json [products2.json ...]
 
-Each products file is the raw JSON from get_discovery_product_performance_table (all pages,
+Each products file is the raw JSON from get_discovery_performance_table (entity=product) (all pages,
 any sort). Options:
   --catalog-pids FILE [FILE ...]
                         optional: product grid responses (query "*", fl=pid, paged with start)

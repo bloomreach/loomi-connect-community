@@ -7,10 +7,10 @@ Usage:
       [--min-visits 500] [--limit 15] [--markdown]
 
 Inputs (raw JSON responses, saved to files):
-  --brands    get_discovery_brand_performance, all pages (required).
-  --products  get_discovery_product_performance_table, all pages. Used for product counts and
+  --brands    get_discovery_performance_table (entity=brand), all pages (required).
+  --products  get_discovery_performance_table (entity=product), all pages. Used for product counts and
               for previous-period figures (see "Trends" below). Optional but recommended.
-  --queries   get_discovery_query_performance sorted by browse_sessions, as many rows as you
+  --queries   get_discovery_performance_table (entity=query) sorted by browse_sessions, as many rows as you
               can (500-1000). Used to find searches that contain a brand name. Optional.
   --shelf     product grid responses (rows=24) for the account's top queries. Used to measure
               each brand's share of first-page slots, weighted by the query's sessions (taken
@@ -40,7 +40,7 @@ Revenue at stake (upper bounds for the period):
   falling             previous revenue x (1 + account trend) - current revenue
   brand_search        brand-search visits x (baseline CR - their CR) x their AOV
 
-Trends: get_discovery_brand_performance has returned previous-period totals that disagree
+Trends: get_discovery_performance_table (entity=brand) has returned previous-period totals that disagree
 with the product table and products overview (30-day window). When --products is given,
 previous-period figures are rebuilt from the product table and a warning shows any gap.
 Standard library only; no network access.

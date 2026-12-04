@@ -8,7 +8,7 @@ If Engagement doesn't track searches, it still delivers the demand insights and 
 |---|---|
 | **Products** | Discovery, Engagement |
 | **Access** | **Writes**: can create one email or SMS campaign **draft** per confirmation. It never activates, updates or deletes campaigns, and never changes Discovery |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_search_performance`, `get_discovery_query_performance`, `search_discovery_product_grid_insights`, `list_cloud_organizations`, `list_projects`, `get_event_schema`, `get_customer_property_schema`, `estimate_eql_cost`, `execute_analytics_eql`, `get_consent_settings`, `search_customer_filters`, `create_email_campaign`, `create_sms_campaign` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance(tab="search")`, `get_discovery_performance_table(entity="query")`, `search_discovery_product_grid_insights`, `list_cloud_organizations`, `list_projects`, `get_event_schema`, `get_customer_property_schema`, `estimate_eql_cost`, `execute_analytics_eql`, `get_consent_settings`, `search_customer_filters`, `create_email_campaign`, `create_sms_campaign` |
 | **Tested with** | Claude Code: the read-only steps were run manually (Discovery on a demo account; Engagement schema checks and aggregate EQL on a live sandbox, plus a schema check and one aggregate query on production). **Creating drafts is untested**: the create tools were not called |
 | **Maintainer** | Bloomreach |
 

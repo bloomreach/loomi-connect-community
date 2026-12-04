@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.4"
+  version: "0.1.5"
   products: discovery
   access: read-only
 ---
@@ -32,7 +32,7 @@ This skill uses these Loomi Connect tools:
 | Purpose | Tools |
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
-| What shoppers type and buy | `get_discovery_query_performance` |
+| What shoppers type and buy | `get_discovery_performance_table(entity="query")` |
 | Suggestions | `get_autosuggest_results` |
 | Existing exclusions | `search_autosuggest_exclusion_rules` |
 | Where suggestions lead | `search_discovery_product_grid_insights` |
@@ -61,7 +61,7 @@ Run each script as one plain command from your own working folder, giving the sc
 
 ### 2. Pick the queries that matter
 
-Call `get_discovery_query_performance` one at a time with:
+Call `get_discovery_performance_table(entity="query")` one at a time with:
 
 1. `filter_preset="top_searched"`, `page_size=20`: the queries with the most traffic;
 2. `sort="revenue"`, `page_size=20`: the queries that earn the most. Merge the two lists.
@@ -88,7 +88,7 @@ Read [references/autosuggest-checks.md](references/autosuggest-checks.md) for th
 | Check | How to spot it | Confirm with |
 |---|---|---|
 | **Top query missing** | a high-revenue query doesn't appear for any prefix of it, even its full first word | its query-performance row: sessions and revenue it would gain from visibility |
-| **Suggestion leads to poor results** | the suggestion's query has conversion or `rpv` well below the baseline, or shows up under `no_search_results` or `no_revenue` | `get_discovery_query_performance` with `search=<suggestion>`; the product grid for `numFound` and the top titles |
+| **Suggestion leads to poor results** | the suggestion's query has conversion or `rpv` well below the baseline, or shows up under `no_search_results` or `no_revenue` | `get_discovery_performance_table(entity="query")` with `search=<suggestion>`; the product grid for `numFound` and the top titles |
 | **Product + attribute suggestion** | "skirt colors", "dress fabric", "jersey size": the product word plus a question-like word | `search="<product> "` (note the trailing space) returns all of them in one call. Compare with the bare product query |
 | **Near-duplicates** | "men jeans" / "men's jeans" / "mens jeans", "sweatshirt" / "sweat shirt", "camo tshirt" / "camo tee tshirt" | their metrics side by side. Keep the stronger one |
 | **Misspelt or junk** | a word that isn't a product, brand or style ("diameter") | the product grid. **First check the brand facet**: "scharf" and "suitltd" look misspelt but are brands the catalog carries |
@@ -96,7 +96,7 @@ Read [references/autosuggest-checks.md](references/autosuggest-checks.md) for th
 | **One lead word hogs the list** | 5+ of the slots start with the same brand or theme ("disney ..." x10, "sweet dreams ..." x9) | whether those long-tail suggestions have traffic of their own |
 | **Steers to a weaker wording** | the suggested wording finds fewer products or converts worse than another ("tshirt" finds 26 products, "t-shirt" 65) | product grid `numFound` for each wording, and their query-performance rows |
 
-Check dead-end presets once: call `get_discovery_query_performance` with `filter_preset="no_search_results"` and then `"no_revenue"` (both with `sort="browse_sessions"`, `page_size=30`). Any query in those lists that autosuggest offers is a **fix-first** finding. Ignore rows with 0 current sessions.
+Check dead-end presets once: call `get_discovery_performance_table(entity="query")` with `filter_preset="no_search_results"` and then `"no_revenue"` (both with `sort="browse_sessions"`, `page_size=30`). Any query in those lists that autosuggest offers is a **fix-first** finding. Ignore rows with 0 current sessions.
 
 ### 5. Review the existing exclusion rules
 

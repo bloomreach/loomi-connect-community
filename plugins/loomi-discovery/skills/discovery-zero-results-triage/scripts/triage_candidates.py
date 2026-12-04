@@ -7,9 +7,9 @@ Usage:
 
 Inputs are the raw JSON responses (or files the client saved them to); a comma-separated list
 of files reads several pages of one call:
-  --no-results  get_discovery_query_performance with filter_preset="no_search_results"
-  --no-revenue  get_discovery_query_performance with filter_preset="no_revenue"
-  --top         get_discovery_query_performance with sort="browse_sessions" (the selling searches)
+  --no-results  get_discovery_performance_table (entity=query) with filter_preset="no_search_results"
+  --no-revenue  get_discovery_performance_table (entity=query) with filter_preset="no_revenue"
+  --top         get_discovery_performance_table (entity=query) with sort="browse_sessions" (the selling searches)
   --synonyms    list_synonyms_user        (optional)
   --redirects   search_redirects          (optional)
 
@@ -108,7 +108,9 @@ def read_rows(paths):
 
 def metric(r):
     name = r.get("query") if r.get("query") is not None else r.get("name")
-    sessions = r.get("browse_sessions") if r.get("browse_sessions") is not None else r.get("visits")
+    # With filter_preset="no_search_results" Loomi gives zero_result_sessions instead of browse_sessions or visits,
+    # and no previous period.
+    sessions = next((r.get(k) for k in ("browse_sessions", "visits", "zero_result_sessions") if r.get(k) is not None), None)
     prev = r.get("prev_browse_sessions") if r.get("prev_browse_sessions") is not None else r.get("prev_visits")
     return {"query": "—" if name is None else str(name), "sessions": num(sessions), "prev_sessions": num(prev),
             "views": num(r.get("product_page_views")), "revenue": num(r.get("revenue"))}

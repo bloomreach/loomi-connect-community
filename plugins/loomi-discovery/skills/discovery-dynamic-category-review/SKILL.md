@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.5"
+  version: "0.1.6"
   products: discovery
   access: read-only
 ---
@@ -43,7 +43,7 @@ This skill uses these Loomi Connect tools:
 | Static category tree | `list_categories` |
 | Product counts and overlaps | `search_discovery_product_grid_insights` with `search_by="category"` |
 | Catalog attribute values | `search_discovery_catalog_products` |
-| Performance | `get_discovery_category_performance_table`, `get_discovery_category_performance` |
+| Performance | `get_discovery_performance_table(entity="category")`, `get_discovery_performance(tab="category")` |
 | Running A/B tests | `search_discovery_experiments` |
 
 If one of them isn't available, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use read tools only: `search_tools` also returns write tools; never call them. Check each tool's parameters before calling it. Don't guess parameter names.
@@ -103,8 +103,8 @@ Then, for overlap candidates only:
 
 ### 5. Get performance
 
-1. Call `get_discovery_category_performance_table` with `days` (default 30), `sort="browse_sessions"`, `sort_direction="desc"` and a `page_size` that covers `total_rows`. Keep the rows whose `cat_id` starts with `brg_dyn_`. The `category` column is lower-cased and trimmed.
-2. Optionally call `get_discovery_category_performance` for the overall category cards, to show what share of category traffic goes to dynamic categories.
+1. Call `get_discovery_performance_table(entity="category")` with `days` (default 30), `sort="browse_sessions"`, `sort_direction="desc"` and a `page_size` that covers `total_rows`. Keep the rows whose `cat_id` starts with `brg_dyn_`. The `category` column is lower-cased and trimmed.
+2. Optionally call `get_discovery_performance(tab="category")` for the overall category cards, to show what share of category traffic goes to dynamic categories.
 
 Note:
 - Compare dynamic categories **with each other**, not with static categories. Price-capped collections ("under $25") have a low order value by design; judge them on bounce and conversion.

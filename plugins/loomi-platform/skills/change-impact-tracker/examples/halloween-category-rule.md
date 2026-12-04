@@ -10,7 +10,7 @@ This example comes from a real read-only run on 8 October 2026 against a Bloomre
 
 1. **Category ranking rule "Halloween Kids top rule"** on kids tops (category 30100). Created 24 Sep, but **scheduled**: `startedAt` 30 Sep 22:00 UTC, ends 31 Oct. Its `lastModifiedAt` is still 24 Sep, so a list sorted by edit date alone would date it wrongly.
 2. Two ranking rules on "shirt", edited 25 Sep. Both target an **audience** ("High Value"), so account-level numbers would dilute any effect, and the edit's content isn't recoverable. "shirt" (exact match) had only 95 visits in 11 days.
-3. "Linen boost" on "long dresses", created 15 Sep. `get_discovery_query_performance` with `search="long dress"` returned **no rows**: nobody searches that exact wording, so it can't be measured. The before window would also have hit a data gap (26 Aug to 7 Sep and 12 Sep have no data).
+3. "Linen boost" on "long dresses", created 15 Sep. `get_discovery_performance_table(entity="query")` with `search="long dress"` returned **no rows**: nobody searches that exact wording, so it can't be measured. The before window would also have hit a data gap (26 Aug to 7 Sep and 12 Sep have no data).
 4. The newest user synonym was last edited in April 2026: too old to measure against recent data.
 
 The user picked the Halloween rule.

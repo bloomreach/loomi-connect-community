@@ -12,7 +12,7 @@ Usage:
         [--relative-lift 0.10] [--buckets 2] [--traffic 100]
 
 --visits and --days give the query's recent traffic (from
-get_discovery_query_performance), for example 14,790 visits over 90 days.
+get_discovery_performance_table (entity=query)), for example 14,790 visits over 90 days.
 """
 import argparse
 import math

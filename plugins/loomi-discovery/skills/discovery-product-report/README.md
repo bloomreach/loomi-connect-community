@@ -6,7 +6,7 @@ How one product is doing everywhere in Bloomreach Discovery: its last 30 days ag
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `get_discovery_product_performance`, `get_discovery_product_performance_table`, `get_discovery_query_performance`, `search_discovery_product_grid_insights`, `search_discovery_catalog_products`, `search_discovery_catalog_product_variants`, `list_discovery_sites`, `get_ranking_rule` |
+| **Loomi Connect tools** | `get_discovery_product_performance`, `get_discovery_performance_table(entity="product")`, `get_discovery_performance_table(entity="query")`, `search_discovery_product_grid_insights`, `search_discovery_catalog_products`, `search_discovery_catalog_product_variants`, `list_discovery_sites`, `get_ranking_rule` |
 | **Other requirements** | Python 3 for `scripts/product_report.py` (standard library only) |
 | **Tested with** | Claude Code, against a Bloomreach demo Discovery account |
 | **Maintainer** | @bloomreach |

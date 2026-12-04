@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Rank trending search queries from Loomi Connect `get_discovery_query_performance` output.
+"""Rank trending search queries from Loomi Connect `get_discovery_performance_table (entity=query)` output.
 
 Usage:
   python3 rank_trends.py --baseline -2.86 [--min-sessions 30] [--top 15] page1.json [page2.json ...]
 
-Each input file is the raw JSON returned by get_discovery_query_performance (current period
+Each input file is the raw JSON returned by get_discovery_performance_table (entity=query) (current period
 with prev_* columns). --baseline is the overall search browse_sessions % change for the same
-window, from get_discovery_search_performance, so trends are measured against site-wide growth.
+window, from get_discovery_performance (tab=search), so trends are measured against site-wide growth.
 Prints JSON with rising, new and falling queries. A query exactly in line with the baseline is
 neither rising nor falling. Rows whose query differs only by case or spaces ("dress", "Dress ")
 are added together and listed under "merged_variants"; the same row repeated across pages is

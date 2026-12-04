@@ -6,8 +6,8 @@ Audits the search redirects in a Bloomreach Discovery account or site and return
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `search_redirects`, `search_discovery_product_grid_insights`, `get_discovery_query_performance`, `get_discovery_search_performance`, `list_synonyms_user`, `list_synonyms_br_generated`, `list_site_search_ranking_rules`, `list_site_search_media_rules` |
-| **Tested with** | Claude Code: live read-only calls to `list_discovery_accounts`, `search_redirects` (list and `rule_id`), `get_discovery_query_performance` (with `search`), `list_synonyms_user` and `search_discovery_product_grid_insights` against a demo account with three redirects. The full method was not run end to end, and `get_discovery_search_performance`, `list_synonyms_br_generated` and the rule lists were not called. `scripts/redirect_checks.py` was tested on made-up responses. Not yet tested in an OpenAI client |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `search_redirects`, `search_discovery_product_grid_insights`, `get_discovery_performance_table(entity="query")`, `get_discovery_performance(tab="search")`, `list_synonyms_user`, `list_synonyms_br_generated`, `list_site_search_ranking_rules`, `list_site_search_media_rules` |
+| **Tested with** | Claude Code: live read-only calls to `list_discovery_accounts`, `search_redirects` (list and `rule_id`), `get_discovery_performance_table(entity="query")` (with `search`), `list_synonyms_user` and `search_discovery_product_grid_insights` against a demo account with three redirects. The full method was not run end to end, and `get_discovery_performance(tab="search")`, `list_synonyms_br_generated` and the rule lists were not called. `scripts/redirect_checks.py` was tested on made-up responses. Not yet tested in an OpenAI client |
 | **Maintainer** | Bloomreach |
 
 ## Example prompts

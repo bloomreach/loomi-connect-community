@@ -6,7 +6,7 @@ Applies a Bloomreach Discovery merchandising rule cleanup, usually the list from
 |---|---|
 | **Products** | Discovery |
 | **Access** | **Writes**: disables, end dates and queries of ranking and facet rules (`update_ranking_rule`, `update_facet_rule`), and deletes of disabled ranking and facet rules (`delete_ranking_rule`, `delete_facet_rule`), each after confirmation |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_ranking_rule`, `get_facet_rule`, `get_discovery_media_rule`, `search_discovery_experiments`, `get_discovery_query_performance`, `get_discovery_category_performance_table`, `search_discovery_product_grid_insights`, `update_ranking_rule`, `delete_ranking_rule`, `update_facet_rule`, `delete_facet_rule` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_ranking_rule`, `get_facet_rule`, `get_discovery_media_rule`, `search_discovery_experiments`, `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `search_discovery_product_grid_insights`, `update_ranking_rule`, `delete_ranking_rule`, `update_facet_rule`, `delete_facet_rule` |
 | **Other requirements** | Python 3 for `scripts/cleanup_plan.py` (standard library only) |
 | **Tested with** | Claude Code (the plan script against synthetic rules; write payloads from the tools' published schemas) |
 | **Maintainer** | @bloomreach |

@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.1"
+  version: "0.1.2"
   products: discovery
   access: writes
 ---
@@ -54,7 +54,7 @@ This skill uses these Loomi Connect tools:
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
 | Current synonyms | `list_synonyms_user`, `list_synonyms_br_generated` |
 | Running tests | `search_discovery_experiments` |
-| Preview | `search_discovery_product_grid_insights`, `get_discovery_query_performance` |
+| Preview | `search_discovery_product_grid_insights`, `get_discovery_performance_table(entity="query")` |
 | Writes (after confirmation) | `create_synonym`, `update_synonym`, `delete_synonym` |
 
 The write tools may not be listed directly. Find them with the Loomi Connect `search_tools` tool and run them with `call_tool`. **Before the first write, read their current schemas** (from `search_tools`) and compare them with [references/synonym-writes.md](references/synonym-writes.md); stop and tell the user if they differ.
@@ -117,7 +117,7 @@ For every ready create, update and enable, `--qa-dir` wrote a change file (`<wor
 
 1. Fetch the product grid for the source term and for each target term (`fl="pid,title,brand"`, a small `rows`, `extra_params={"facet": "false"}`).
 2. **NO-GO** if a target term finds nothing (the synonym adds nothing, or points the wrong way: swap the direction), or if the targets' first results are a different kind of product from the source's (the synonym would broaden into irrelevant results).
-3. **GO WITH CAUTION** if a target's results only partly match, or the source is a short, high-traffic query (check `get_discovery_query_performance`), where a mistake costs most.
+3. **GO WITH CAUTION** if a target's results only partly match, or the source is a short, high-traffic query (check `get_discovery_performance_table(entity="query")`), where a mistake costs most.
 
 Drop NO-GO changes from the batch and say why.
 

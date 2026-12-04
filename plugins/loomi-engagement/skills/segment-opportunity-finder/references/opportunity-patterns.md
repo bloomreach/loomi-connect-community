@@ -120,7 +120,7 @@ customers matching count event purchase where .voucher_value > 0 >= 2 and count 
 
 Plain English: customers who keep looking at a category that shoppers are searching for more this week.
 
-1. Get rising searches from Discovery: `get_discovery_query_performance` with `days=7`, `sort="browse_sessions"`, `page_size=100`, and rank them as `discovery-trending-searches` does (traffic-adjusted, not raw `change_*`). Keep the top 3 rising queries with healthy conversion.
+1. Get rising searches from Discovery: `get_discovery_performance_table(entity="query")` with `days=7`, `sort="browse_sessions"`, `page_size=100`, and rank them as `discovery-trending-searches` does (traffic-adjusted, not raw `change_*`). Keep the top 3 rising queries with healthy conversion.
 2. Map each query to an Engagement category value by hand (for example "shorts" → the shorts category). Say how you mapped it.
 3. Count the affinity audience:
    - **If** a category-affinity customer property exists and is filled (check its fill with `by customer.<affinity property> grouping top 5 with null`, **Ran**): `customer.<affinity property> = "<category>"`.

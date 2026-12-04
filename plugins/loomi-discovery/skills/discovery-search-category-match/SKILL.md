@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.2"
+  version: "0.1.3"
   products: discovery
   access: read-only
 ---
@@ -28,7 +28,7 @@ Other skills do nearby jobs: `discovery-query-diagnosis` goes deep on one query,
 
 This skill is **read-only**. It never creates, changes or deletes a redirect, rule, synonym or category, even if the user asks it to "just add the redirect". It hands the change to the user, or to `discovery-change-qa` to check first.
 
-- Use only Loomi Connect read tools: `get_discovery_query_performance`, `get_discovery_category_performance_table`, `list_categories`, `list_synonyms_user`, `search_discovery_product_grid_insights`, plus `list_discovery_accounts` and `list_discovery_sites` if you need them. `search_tools` can also return write tools; never call them.
+- Use only Loomi Connect read tools: `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `list_categories`, `list_synonyms_user`, `search_discovery_product_grid_insights`, plus `list_discovery_accounts` and `list_discovery_sites` if you need them. `search_tools` can also return write tools; never call them.
 - Never repeat the `auth_key` URLs in product grid debug output (`debug.feUrl`, `sqApiUrl`) or editor names and email addresses (`lastModifiedBy` in synonyms).
 - If a call errors with a list of account names, don't repeat or summarise it; ask the user to check the account name.
 
@@ -50,10 +50,10 @@ Run each script as one plain command from your own working folder, giving the sc
 
 ### 1. Collect the data
 
-1. `get_discovery_query_performance` with `sort="browse_sessions"`, `sort_direction="desc"` and `page_size` of `top_queries`. Save it as `<work>/queries.json`.
+1. `get_discovery_performance_table(entity="query")` with `sort="browse_sessions"`, `sort_direction="desc"` and `page_size` of `top_queries`. Save it as `<work>/queries.json`.
 2. `list_categories` (same site). Save it as `<work>/categories.json`. It lists every category's path, display name and `originalCategoryId`; dynamic categories have `brg_dyn_…` IDs.
 3. `list_synonyms_user` (optional, so "trouser" can match a "pants" category). Save it as `<work>/synonyms.json`.
-4. `get_discovery_category_performance_table` with `sort="browse_sessions"`, `sort_direction="desc"` and a `page_size` that covers `total_rows`. Save it as `<work>/category_perf.json`.
+4. `get_discovery_performance_table(entity="category")` with `sort="browse_sessions"`, `sort_direction="desc"` and a `page_size` that covers `total_rows`. Save it as `<work>/category_perf.json`.
 
 ### 2. Match queries to categories
 

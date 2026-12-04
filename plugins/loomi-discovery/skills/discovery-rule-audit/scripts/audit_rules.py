@@ -18,9 +18,9 @@ list_category_media_rules, list_global_media_rules, list_site_search_facets,
 list_category_facets, list_facets_global or search_redirects. Save the whole
 response, or just its "data" list. Fetch every page first.
 
---queries is a saved get_discovery_query_performance response (one big page,
+--queries is a saved get_discovery_performance_table (entity=query) response (one big page,
 for example page_size=1000). --categories is a saved
-get_discovery_category_performance_table response. --experiments is a saved
+get_discovery_performance_table (entity=category) response. --experiments is a saved
 search_discovery_experiments listing (all statuses). Without it, rules flagged as
 in a live A/B test can't be checked against the experiments that are really running.
 """

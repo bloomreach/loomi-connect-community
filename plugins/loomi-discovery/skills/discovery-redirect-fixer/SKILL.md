@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.1"
+  version: "0.1.2"
   products: discovery
   access: writes
 ---
@@ -57,7 +57,7 @@ You need the account (ask the user for its name rather than listing accounts; `l
 |---|---|
 | Account, site and environment | `list_discovery_sites` (and `list_discovery_accounts` only to confirm one name) |
 | Current redirects | `search_redirects` (list, then `rule_id` for each redirect the plan touches); `list_discovery_audiences` for an `audience_id` |
-| Revenue at stake | `get_discovery_query_performance` |
+| Revenue at stake | `get_discovery_performance_table(entity="query")` |
 | Running tests | `search_discovery_experiments` |
 | Checks before writing | `search_discovery_product_grid_insights` (via the `discovery-change-qa` method) |
 | Writes, after confirmation | `create_redirect`, `update_redirect`, `delete_redirect` |
@@ -90,7 +90,7 @@ Turn the user's request or the audit findings into a change file in your working
 
 1. `search_redirects` with `limit=100`, all pages (0-based `page`), saved. The plan uses it to find keywords already on another redirect: Discovery **silently ignores** a keyword that another redirect has.
 2. `search_redirects` with `rule_id` for **every** redirect you'll update or delete, one at a time, saved. Without the detail there's no URL or match type, so neither the change nor its undo can be planned.
-3. `get_discovery_query_performance` with `filter_preset="top_searched"`, `days=90`, `page_size=500`, saved: the revenue a redirect would take away.
+3. `get_discovery_performance_table(entity="query")` with `filter_preset="top_searched"`, `days=90`, `page_size=500`, saved: the revenue a redirect would take away.
 4. `search_discovery_experiments` for running tests, saved.
 
 ### 4. Build the plan

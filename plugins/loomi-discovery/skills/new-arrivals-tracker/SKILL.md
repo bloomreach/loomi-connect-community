@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery). Python 3 is optional, for the bundled scripts.
 metadata:
   author: bloomreach
-  version: "0.1.6"
+  version: "0.1.7"
   products: discovery
   access: read-only
 ---
@@ -37,8 +37,8 @@ This skill uses these Loomi Connect tools:
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
 | Release attributes | `search_discovery_product_grid_insights` (facets), `search_discovery_catalogs`, `search_discovery_catalog_products`, `list_facet_attributes` (through `search_tools` / `call_tool`) |
 | Existing collections | `list_categories`, `search_dynamic_categories` |
-| Performance | `get_discovery_products_overview`, `get_discovery_product_performance_table` |
-| Main query for a product | `get_discovery_query_performance` |
+| Performance | `get_discovery_performance(tab="products")`, `get_discovery_performance_table(entity="product")` |
+| Main query for a product | `get_discovery_performance_table(entity="query")` |
 | Rankings | `search_discovery_product_grid_insights` with `search_by="category"` and `"query"` |
 
 If one of them isn't available, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use read tools only: `search_tools` also returns write tools; never call them. Check each tool's parameters before calling it. Don't guess parameter names.
@@ -95,8 +95,8 @@ Classify what you find: **none**; **rule-based on a release attribute** (good: i
 
 ### 5. Get the performance data
 
-1. Call `get_discovery_products_overview` with `days` (default 30) for the account totals and trend.
-2. Call `get_discovery_product_performance_table` with `sort="revenue"` and a `page_size` covering `total_rows` (call once with `page_size=1` first; one page of 7,000 worked in testing). It has visits, product page views, ATC, conversions and revenue, each with `prev_*` values. **There are no impressions**: "seen" means product page visits.
+1. Call `get_discovery_performance(tab="products")` with `days` (default 30) for the account totals and trend.
+2. Call `get_discovery_performance_table(entity="product")` with `sort="revenue"` and a `page_size` covering `total_rows` (call once with `page_size=1` first; one page of 7,000 worked in testing). It has visits, product page views, ATC, conversions and revenue, each with `prev_*` values. **There are no impressions**: "seen" means product page visits.
 
 **The table leaves out products with no views in either period**, so a new product missing from it had no views at all. Products with 0 visits now but some before do appear, with null rates.
 
@@ -131,7 +131,7 @@ It gives each category's share of new products against the catalog's, and flags 
 Pick up to 5 products from **buried**, **breakout** and **invisible** (the highest revenue at stake or revenue first), plus anything the user named. For each:
 
 1. **Category page.** Take its category from the category facet or `search_discovery_catalog_products` (`category_paths`), and run the grid with `search_by="category"`, `query=<category id>`, `rows=200`, `fl="pid,title,brand,price"` and facets **on**.
-2. **Main query.** Take the product type from the title ("suit", "dress", "ring"), call `get_discovery_query_performance` with `search=<product type>` and `sort="browse_sessions"`, and pick the busiest query that fits. Run the grid for it with `rows=200` and `fl="pid,title,brand,price"`. Reuse grids across products of the same type.
+2. **Main query.** Take the product type from the title ("suit", "dress", "ring"), call `get_discovery_performance_table(entity="query")` with `search=<product type>` and `sort="browse_sessions"`, and pick the busiest query that fits. Run the grid for it with `rows=200` and `fl="pid,title,brand,price"`. Reuse grids across products of the same type.
 3. Run [scripts/new_in_grid.py](scripts/new_in_grid.py) on each grid:
 
    ```

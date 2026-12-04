@@ -17,7 +17,7 @@ Every published tool belongs to an area: Engagement, Discovery or Data Hub. [`to
   "always": ["call_tool", "get_guide", "list_all_tools", "search_tools"],
   "areas": {
     "engagement": ["calculate_report", "..."],
-    "discovery": ["get_discovery_query_performance", "..."],
+    "discovery": ["get_discovery_performance_table", "..."],
     "datahub": ["search_datahub_jobs", "..."]
   },
   "skills": {
