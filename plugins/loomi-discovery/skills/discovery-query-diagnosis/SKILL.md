@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.3.0"
+  version: "0.3.1"
   products: discovery
   access: read-only
 ---
@@ -25,7 +25,7 @@ This skill uses these Loomi Connect tools:
 | Purpose | Tools |
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
-| Metrics | `get_discovery_query_performance` |
+| Metrics | `get_discovery_performance_table(entity="query")` |
 | Live results | `search_discovery_product_grid_insights` |
 | Rules and settings | `list_site_search_ranking_rules`, `search_redirects`, `list_site_search_media_rules`, `search_discovery_experiments` |
 | What users see while typing | `get_autosuggest_results` |
@@ -49,7 +49,7 @@ You need the account, the query, and optionally a site and a date range. The def
 
 ### 2. Measure the query and set a baseline
 
-1. Call `get_discovery_query_performance` with `search=<query>`. The search matches substrings, so pick out the row whose query matches exactly.
+1. Call `get_discovery_performance_table(entity="query")` with `search=<query>`. The search matches substrings, so pick out the row whose query matches exactly.
 2. Call it again with `filter_preset="top_searched"` and `page_size=20` to get similar queries to compare against. Work out their median conversion rate, bounce rate, product views per visit (`product_page_views ÷ visits`) and revenue per visit.
 3. Also check whether the query appears under `filter_preset="no_search_results"` or `"no_revenue"`.
 
@@ -63,7 +63,7 @@ Classify the main symptom:
 | **Converts poorly after clicking** | product views and add-to-cart near the baseline, but conversion low | Usually **not search**: price, stock, product pages, checkout |
 | **Lower-value orders** | average order value or revenue per visit falling while traffic grows | Assortment or price mix, promotions, ranking toward higher-value products |
 
-**Compare like with like.** Also call `get_discovery_query_performance` with `search=<main product word>`, for example "belt" for "mens belt", to get queries for the **same product type**. Judge conversion rate and average order value against those queries. A specific query often has a much lower order value than its general version for legitimate reasons. For example, "belt" includes pricier women's fashion belts.
+**Compare like with like.** Also call `get_discovery_performance_table(entity="query")` with `search=<main product word>`, for example "belt" for "mens belt", to get queries for the **same product type**. Judge conversion rate and average order value against those queries. A specific query often has a much lower order value than its general version for legitimate reasons. For example, "belt" includes pricier women's fashion belts.
 
 Count a value as "well below" or "well above" when it is more than about 25% from the baseline. If the query is within the normal range on every metric, say so. It may not need fixing.
 

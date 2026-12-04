@@ -6,7 +6,7 @@ Answers "how good is our product data, and which products do we fix first?" for 
 |---|---|
 | **Products** | Discovery (Engagement catalogs as an alternative source) |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `search_discovery_product_grid_insights`, `search_discovery_catalogs`, `search_discovery_catalog_products`, `list_facet_attributes` (via `search_tools` / `call_tool`), `get_discovery_product_performance_table`, `get_discovery_query_performance`, `list_synonyms_user`; for Engagement catalogs `list_cloud_organizations`, `list_projects`, `search_catalogs`, `search_catalog_items` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `search_discovery_product_grid_insights`, `search_discovery_catalogs`, `search_discovery_catalog_products`, `list_facet_attributes` (via `search_tools` / `call_tool`), `get_discovery_performance_table(entity="product")`, `get_discovery_performance_table(entity="query")`, `list_synonyms_user`; for Engagement catalogs `list_cloud_organizations`, `list_projects`, `search_catalogs`, `search_catalog_items` |
 | **Tested with** | Claude Code, October 2026: individual read-only calls against a Discovery demo apparel account at account level (catalog facets, a 20-product grid page with text fields, a 3-product `pid` OR filter, one catalog record, the product and query performance tables, user synonyms). The script was tested on invented fixtures shaped like those responses, including JSONL input with a malformed line and stdin. **Not run end to end** on a full catalog; Engagement catalogs, site-level reporting and an OpenAI client weren't tested |
 | **Maintainer** | Bloomreach |
 

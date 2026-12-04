@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery and/or Bloomreach Engagement). Python 3 is optional, for the bundled numbers script.
 metadata:
   author: bloomreach
-  version: "0.2.7"
+  version: "0.2.8"
   products: discovery,engagement
   access: read-only
 ---
@@ -34,8 +34,8 @@ This skill uses these Loomi Connect tools:
 | Section | Tools |
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
-| KPIs | `get_discovery_overall_performance`, `get_discovery_search_performance`, `get_discovery_category_performance`, `get_discovery_trend` |
-| Top, issues and movers | `get_discovery_query_performance` (including the `no_search_results` and `no_revenue` presets), `get_discovery_category_performance_table`, `get_discovery_product_performance_table`, `get_discovery_brand_performance` |
+| KPIs | `get_discovery_performance(tab="overall")`, `get_discovery_performance(tab="search")`, `get_discovery_performance(tab="category")`, `get_discovery_trend` |
+| Top, issues and movers | `get_discovery_performance_table(entity="query")` (including the `no_search_results` and `no_revenue` presets), `get_discovery_performance_table(entity="category")`, `get_discovery_performance_table(entity="product")`, `get_discovery_performance_table(entity="brand")` |
 | Health | `get_pixel_health_status`, `search_discovery_catalogs`, `search_discovery_catalog_jobs` |
 | Marketing | `list_cloud_organizations`, `list_projects`, `get_campaign_calendar`, `estimate_eql_cost`, `execute_analytics_eql` |
 
@@ -77,10 +77,10 @@ Run each script as one plain command from your own working folder, giving the sc
 
 Make these calls with the same window, one at a time, and save each response:
 
-1. `get_discovery_overall_performance`
-2. `get_discovery_search_performance`
-3. `get_discovery_category_performance`
-4. `get_discovery_overall_performance` with `device_type="desktop"`, then `"mobile"`, then `"tablet"`
+1. `get_discovery_performance(tab="overall")`
+2. `get_discovery_performance(tab="search")`
+3. `get_discovery_performance(tab="category")`
+4. `get_discovery_performance(tab="overall")` with `device_type="desktop"`, then `"mobile"`, then `"tablet"`
 5. `get_discovery_trend` with `metric="revenue"`: for the dates (`cdate`), and to spot missing or $0 days, which mean a data gap.
 
 Each card has `current`, `previous` and `trends`. Work from the raw counts: RPV = revenue ÷ visits, conversion = conversions ÷ visits, AOV = revenue ÷ conversions. "Conversions" are orders.
@@ -95,11 +95,11 @@ Make these calls with the same window, one at a time:
 
 | Table | Call |
 |---|---|
-| Queries | `get_discovery_query_performance` with `sort="browse_sessions"`, `page_size=100` |
-| Categories | `get_discovery_category_performance_table` with `sort="revenue"`, `page_size=100` |
-| Products | `get_discovery_product_performance_table` with `sort="revenue"`, `page_size=100` |
-| Brands | `get_discovery_brand_performance` with `sort="revenue"`, `page_size=100`. If the window is 30 days rather than a week, work out brand changes from the product table instead: with `days=30` this tool has returned a wrong previous period |
-| Dead-end searches | `get_discovery_query_performance` with `filter_preset="no_search_results"`, then `"no_revenue"`, each with `sort="browse_sessions"`, `page_size=20`. You need both presets: `no_search_results` misses many dead ends. |
+| Queries | `get_discovery_performance_table(entity="query")` with `sort="browse_sessions"`, `page_size=100` |
+| Categories | `get_discovery_performance_table(entity="category")` with `sort="revenue"`, `page_size=100` |
+| Products | `get_discovery_performance_table(entity="product")` with `sort="revenue"`, `page_size=100` |
+| Brands | `get_discovery_performance_table(entity="brand")` with `sort="revenue"`, `page_size=100`. If the window is 30 days rather than a week, work out brand changes from the product table instead: with `days=30` this tool has returned a wrong previous period |
+| Dead-end searches | `get_discovery_performance_table(entity="query")` with `filter_preset="no_search_results"`, then `"no_revenue"`, each with `sort="browse_sessions"`, `page_size=20`. You need both presets: `no_search_results` misses many dead ends. |
 
 Then run:
 

@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery). Python 3 is optional, for the bundled ranking script.
 metadata:
   author: bloomreach
-  version: "0.1.4"
+  version: "0.1.5"
   products: discovery
   access: read-only
 ---
@@ -18,7 +18,7 @@ Shows which search queries are **rising, new or falling** over a recent period, 
 
 ## Before you start
 
-- This skill uses these Loomi Connect tools: `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_search_performance`, `get_discovery_query_performance`. Optionally it uses `get_discovery_trend`.
+- This skill uses these Loomi Connect tools: `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance(tab="search")`, `get_discovery_performance_table(entity="query")`. Optionally it uses `get_discovery_trend`.
 - If one of them isn't available, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use read tools only: `search_tools` also returns write tools; never call them.
 - **Choose the period.** The default is the **last 7 days compared with the 7 days before**, which is best for spotting trends. Use 30 days if the user asks for monthly trends. Tell the user which period you used.
 - Make calls one at a time: Discovery allows about 3 requests per second per user. If a call returns HTTP 429 or 500, wait a few seconds and retry once.
@@ -37,11 +37,11 @@ Run each script as one plain command from your own working folder, giving the sc
 
 ### 2. Get the baseline
 
-Call `get_discovery_search_performance` with `days` set to your period. Record `trends.browse_sessions`, the overall change in search sessions, as a percentage. This is the **baseline**.
+Call `get_discovery_performance(tab="search")` with `days` set to your period. Record `trends.browse_sessions`, the overall change in search sessions, as a percentage. This is the **baseline**.
 
 ### 3. Get the queries
 
-Call `get_discovery_query_performance` with:
+Call `get_discovery_performance_table(entity="query")` with:
 
 - `days` set to your period;
 - `sort="browse_sessions"`;

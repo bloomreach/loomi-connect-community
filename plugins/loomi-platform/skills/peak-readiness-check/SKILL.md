@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery and Engagement; either one alone gives a partial check).
 metadata:
   author: bloomreach
-  version: "0.1.5"
+  version: "0.1.6"
   products: discovery,engagement
   access: read-only
 ---
@@ -34,8 +34,8 @@ This skill uses these Loomi Connect tools:
 |---|---|
 | Discovery account | `list_discovery_accounts`, `list_discovery_sites` |
 | Data | `get_pixel_health_status`, `search_discovery_catalogs`, `search_discovery_catalog_jobs` |
-| Merchandising | `list_site_search_ranking_rules`, `list_category_ranking_rules`, `list_ranking_rules_global`, `list_site_search_media_rules`, `list_category_media_rules`, `list_global_media_rules`, `search_redirects`, `search_discovery_experiments`, `search_dynamic_categories`, `get_discovery_category_performance_table` |
-| Search and previews | `search_discovery_product_grid_insights`, `get_discovery_query_performance` |
+| Merchandising | `list_site_search_ranking_rules`, `list_category_ranking_rules`, `list_ranking_rules_global`, `list_site_search_media_rules`, `list_category_media_rules`, `list_global_media_rules`, `search_redirects`, `search_discovery_experiments`, `search_dynamic_categories`, `get_discovery_performance_table(entity="category")` |
+| Search and previews | `search_discovery_product_grid_insights`, `get_discovery_performance_table(entity="query")` |
 | Engagement project | `list_cloud_organizations`, `list_projects` |
 | Marketing | `get_campaign_calendar`, `search_scenarios`, `search_scenario_nodes`, `search_email_campaigns`, `search_segmentations`, `get_frequency_policies`, `estimate_eql_cost`, `execute_analytics_eql` |
 | On-site | `search_banners`, `search_in_app_messages` |
@@ -110,7 +110,7 @@ Owner type: **merchandiser**. Changes during a running A/B test need the **test 
    - `numFound` 0: **RED** (an empty landing page).
    - `numFound` under about 24 (one page): **AMBER** (a thin page; check the conditions with `category_id`).
    - Look at the top 10 titles: do they fit the event? Duplicates or obvious misfits: AMBER.
-2. `get_discovery_category_performance_table` with `days=30`, sorted by visits, `page_size=10`. Preview the top 3–5 categories the same way (`search_by="category"`, `query=<cat_id>`). Flag empty or very thin grids, and check whether event media rules attach to these category IDs.
+2. `get_discovery_performance_table(entity="category")` with `days=30`, sorted by visits, `page_size=10`. Preview the top 3–5 categories the same way (`search_by="category"`, `query=<cat_id>`). Flag empty or very thin grids, and check whether event media rules attach to these category IDs.
 3. If the event links to a page the user names, preview that one too.
 
 Owner types: empty dynamic category → **merchandiser** (conditions) or **feed owner** (missing attributes such as a sale flag); thin grid → **merchandiser** or **buyer** (stock).
@@ -128,7 +128,7 @@ For each event query (default list in [references/event-queries.md](references/e
    - **RED:** 0 results; or the query is spell-corrected into something else; or results are clearly off-topic for a query you expect heavy event traffic on.
    - **AMBER:** relaxed, or a very broad match (for example, a quarter of the catalog for "sale") with no rule or redirect shaping it; or no products flagged as on sale at the top.
    - **GREEN:** redirected to a live event page, or relevant results with event rules applied.
-4. Optional: `get_discovery_query_performance` with `search=<word>` and last year's event dates (`start_date`, `end_date`) shows what people actually searched. Redirected searches never appear there, and a demo or new account may show nothing.
+4. Optional: `get_discovery_performance_table(entity="query")` with `search=<word>` and last year's event dates (`start_date`, `end_date`) shows what people actually searched. Redirected searches never appear there, and a demo or new account may show nothing.
 
 Owner types: missing redirect, synonym or rule → **merchandiser** or **search admin**; spell-correction rewriting an event term → **search admin** (add it as a synonym or keyword so it isn't corrected).
 

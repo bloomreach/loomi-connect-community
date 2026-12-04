@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery). Python 3 is optional, for the bundled breakdown script.
 metadata:
   author: bloomreach
-  version: "0.1.7"
+  version: "0.1.8"
   products: discovery
   access: read-only
 ---
@@ -30,9 +30,9 @@ This skill uses these Loomi Connect tools:
 | Purpose | Tools |
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
-| Headline cards | `get_discovery_overall_performance`, `get_discovery_search_performance`, `get_discovery_category_performance` |
+| Headline cards | `get_discovery_performance(tab="overall")`, `get_discovery_performance(tab="search")`, `get_discovery_performance(tab="category")` |
 | Daily shape | `get_discovery_trend` |
-| Contributors | `get_discovery_query_performance`, `get_discovery_category_performance_table`, `get_discovery_product_performance_table`, `get_discovery_brand_performance` |
+| Contributors | `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `get_discovery_performance_table(entity="product")`, `get_discovery_performance_table(entity="brand")` |
 | Rule changes | `list_site_search_ranking_rules`, `list_category_ranking_rules`, `list_ranking_rules_global`, `search_redirects`, `list_site_search_media_rules`, `list_category_media_rules` |
 | Tests | `search_discovery_experiments` |
 | Data health | `get_pixel_health_status`, `search_discovery_catalogs`, `search_discovery_catalog_jobs` |
@@ -64,10 +64,10 @@ Run each script as one plain command from your own working folder, giving the sc
 
 Make these calls with the same period parameters, and save each response:
 
-1. `get_discovery_overall_performance`.
-2. `get_discovery_search_performance`.
-3. `get_discovery_category_performance`.
-4. `get_discovery_overall_performance` three more times, with `device_type` set to `desktop`, `mobile` and `tablet`.
+1. `get_discovery_performance(tab="overall")`.
+2. `get_discovery_performance(tab="search")`.
+3. `get_discovery_performance(tab="category")`.
+4. `get_discovery_performance(tab="overall")` three more times, with `device_type` set to `desktop`, `mobile` and `tablet`.
 
 Each card has `current`, `previous` and `trends`. Use the raw counts (`revenue`, `visits`, `conversions`), not the rounded rates: conversion rate is `conversions ÷ visits` and average order value is `revenue ÷ conversions`, so **revenue = visits × conversion rate × AOV exactly**. "Conversions" are orders.
 
@@ -93,14 +93,14 @@ Make these calls one at a time with the same period, and save each response:
 
 | Table | Call | Why |
 |---|---|---|
-| Queries | `get_discovery_query_performance`, `sort="revenue"`, `page_size=100` | the queries behind the search change |
-| Categories | `get_discovery_category_performance_table`, `sort="revenue"`, `page_size=100` (more if `total_rows` is higher) | the categories behind the category change |
-| Products | `get_discovery_product_performance_table`, `sort="revenue"`, `page_size=100`, **and again** with `sort="prev_revenue"` | the second call catches products that fell out of the top 100 |
-| Brands | `get_discovery_brand_performance`, `sort="revenue"`, `page_size=100` | brand mix |
+| Queries | `get_discovery_performance_table(entity="query")`, `sort="revenue"`, `page_size=100` | the queries behind the search change |
+| Categories | `get_discovery_performance_table(entity="category")`, `sort="revenue"`, `page_size=100` (more if `total_rows` is higher) | the categories behind the category change |
+| Products | `get_discovery_performance_table(entity="product")`, `sort="revenue"`, `page_size=100`, **and again** with `sort="prev_revenue"` | the second call catches products that fell out of the top 100 |
+| Brands | `get_discovery_performance_table(entity="brand")`, `sort="revenue"`, `page_size=100` | brand mix |
 
 Every row has current and `prev_*` values for revenue, visits and conversions. **Don't sort by `change_*`:** that puts tiny rows first.
 
-**Brands over 30 days:** `get_discovery_brand_performance` with `days=30` has returned a wrong previous period, which inflates brand trends. For monthly periods, work out brand changes from the product table (group products by brand) instead. With `days=7` the figures matched.
+**Brands over 30 days:** `get_discovery_performance_table(entity="brand")` with `days=30` has returned a wrong previous period, which inflates brand trends. For monthly periods, work out brand changes from the product table (group products by brand) instead. With `days=7` the figures matched.
 
 Then run the breakdown script. Pass every file you saved; several files for one table are merged:
 

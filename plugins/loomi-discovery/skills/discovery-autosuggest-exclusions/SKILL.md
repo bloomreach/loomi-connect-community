@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.1"
+  version: "0.1.2"
   products: discovery
   access: writes
 ---
@@ -57,7 +57,7 @@ This skill uses these Loomi Connect tools:
 | Account | `list_discovery_accounts` (only if the user can't name the account) |
 | Current rules | `search_autosuggest_exclusion_rules` |
 | Suggestions before and after | `get_autosuggest_results` |
-| Is the term a real search? | `get_discovery_query_performance` |
+| Is the term a real search? | `get_discovery_performance_table(entity="query")` |
 | Writes (after confirmation) | `create_autosuggest_exclusion_rule`, `update_autosuggest_exclusion_rule`, `delete_autosuggest_exclusion_rule` |
 
 The write tools may not be listed directly. Find them with the Loomi Connect `search_tools` tool and run them with `call_tool`. **Before you write, read each write tool's current schema** (from `search_tools`) and check it still matches the table above, especially that `create_autosuggest_exclusion_rule` accepts `enabled` and `update_autosuggest_exclusion_rule` is a partial update whose `keywords` replaces the whole list.
@@ -94,7 +94,7 @@ Actions: `exclude` (hide a suggestion), `unexclude` (stop hiding one), and `enab
 
 1. Call `search_autosuggest_exclusion_rules` with the confirmed account and `limit=50`, paging until you have every rule. Save each page (`<work>/rules-1.json`, ...). Do this in the environment you'll write to.
 2. For each prefix where the affected suggestions appear (the audit's prefixes, or the first two letters of each keyword), call `get_autosuggest_results` and save the lists as one file: `{"dr": ["dress", "dress fabric", ...]}`.
-3. Call `get_discovery_query_performance` with `search=<keyword>` for keywords that might be real searches, and save the results, so the plan can warn before you hide a search shoppers use.
+3. Call `get_discovery_performance_table(entity="query")` with `search=<keyword>` for keywords that might be real searches, and save the results, so the plan can warn before you hide a search shoppers use.
 
 ### 3. Build and show the plan
 

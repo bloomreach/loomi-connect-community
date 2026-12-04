@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.1"
+  version: "0.1.2"
   products: discovery
   access: read-only
 ---
@@ -55,7 +55,7 @@ Loomi Connect tools this skill uses:
 |---|---|
 | Account and site | `list_discovery_sites` (`list_discovery_accounts` only as above) |
 | An existing rule | `get_ranking_rule`, `search_redirects` (with `rule_id`), `get_facet_rule`, `list_synonyms_user` |
-| Traffic and revenue | `get_discovery_query_performance`, `get_discovery_category_performance_table`, `get_discovery_product_performance_table` |
+| Traffic and revenue | `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `get_discovery_performance_table(entity="product")` |
 | Preview | `search_discovery_product_grid_insights` |
 | Clashes | `list_site_search_ranking_rules`, `list_category_ranking_rules`, `list_ranking_rules_global`, `search_redirects`, `list_site_search_media_rules`, `list_category_media_rules`, `list_global_media_rules`, `list_site_search_facets`, `list_synonyms_user`, `search_discovery_experiments` |
 
@@ -81,9 +81,9 @@ Print a short banner before each step, for example `━━━ STEP 2 / SCOPE ━
 
 ### 2. Scope: what it touches and what's at stake
 
-1. **Searches:** `get_discovery_query_performance` with `sort="revenue"` and `days=30`. For an exact-match rule, use `search=<query>` and keep the exact row (`search` is a substring match). For phrase match or a global rule, fetch the top 2–3 pages by revenue so the script can find every search the phrase catches. Save each page.
-2. **Categories:** for a category rule, `get_discovery_category_performance_table` and save it. The rule's query is the category ID (`cat_id`).
-3. **Top sellers:** `get_discovery_product_performance_table` with `sort="revenue"`, one page of `top_seller_rank` rows (in `references/rules.json`). Save it. These are site-wide figures, not per search.
+1. **Searches:** `get_discovery_performance_table(entity="query")` with `sort="revenue"` and `days=30`. For an exact-match rule, use `search=<query>` and keep the exact row (`search` is a substring match). For phrase match or a global rule, fetch the top 2–3 pages by revenue so the script can find every search the phrase catches. Save each page.
+2. **Categories:** for a category rule, `get_discovery_performance_table(entity="category")` and save it. The rule's query is the category ID (`cat_id`).
+3. **Top sellers:** `get_discovery_performance_table(entity="product")` with `sort="revenue"`, one page of `top_seller_rank` rows (in `references/rules.json`). Save it. These are site-wide figures, not per search.
 
 ### 3. Clashes
 

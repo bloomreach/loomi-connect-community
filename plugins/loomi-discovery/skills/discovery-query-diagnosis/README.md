@@ -6,7 +6,7 @@ Investigates one underperforming search query. It compares the query's metrics w
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_query_performance`, `search_discovery_product_grid_insights`, `list_site_search_ranking_rules`, `search_redirects`, `list_site_search_media_rules`, `search_discovery_experiments`, `get_autosuggest_results` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance_table(entity="query")`, `search_discovery_product_grid_insights`, `list_site_search_ranking_rules`, `search_redirects`, `list_site_search_media_rules`, `search_discovery_experiments`, `get_autosuggest_results` |
 | **Tested with** | Claude Code (manual run of the method on a demo account) |
 | **Maintainer** | Bloomreach |
 

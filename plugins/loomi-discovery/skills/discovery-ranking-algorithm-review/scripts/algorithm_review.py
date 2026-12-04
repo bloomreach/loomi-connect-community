@@ -13,8 +13,8 @@ Usage:
 sampled search query or category ID (search_by="category"). Algorithm assignments are rules of type
 "ranking_algo", which the ranking rule list tools leave out; the grid's customizations.explain is the
 only place that shows which algorithm a query or category uses.
---queries and --categories are saved get_discovery_query_performance and
-get_discovery_category_performance_table results, used to weigh and compare the sampled scopes.
+--queries and --categories are saved get_discovery_performance_table (entity=query) and
+get_discovery_performance_table (entity=category) results, used to weigh and compare the sampled scopes.
 
 Prints JSON: each algorithm with its status, where it was seen in use and the traffic it serves, a
 weight summary, and prioritised findings. It never prints editor names. Thresholds are in
@@ -474,8 +474,8 @@ def main():
                     help="QUERY=saved product grid for that query (repeat)")
     ap.add_argument("--category-grid", action="append", default=[], type=name_file,
                     help="CATEGORY_ID=saved product grid with search_by=category (repeat)")
-    ap.add_argument("--queries", help="saved get_discovery_query_performance result")
-    ap.add_argument("--categories", help="saved get_discovery_category_performance_table result")
+    ap.add_argument("--queries", help="saved get_discovery_performance_table (entity=query) result")
+    ap.add_argument("--categories", help="saved get_discovery_performance_table (entity=category) result")
     ap.add_argument("--today", type=iso_day, help="YYYY-MM-DD to judge ages against (default: today, UTC)")
     ap.add_argument("--out", help="also write the JSON result to this file")
     a = ap.parse_args()

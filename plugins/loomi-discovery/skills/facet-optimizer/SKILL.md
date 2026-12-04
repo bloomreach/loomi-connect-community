@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.5"
+  version: "0.1.6"
   products: discovery
   access: read-only
 ---
@@ -29,7 +29,7 @@ This skill uses these Loomi Connect tools:
 | Purpose | Tools |
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
-| Top searches and categories | `get_discovery_query_performance`, `get_discovery_category_performance_table` |
+| Top searches and categories | `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")` |
 | The filters shoppers see | `search_discovery_product_grid_insights` |
 | Facet rules | `list_facets_global`, `list_site_search_facets`, `list_category_facets`, `get_facet_rule` |
 | Facetable attributes | `list_facet_attributes` (usually not listed: find it with `search_tools`, run it with `call_tool`) |
@@ -59,8 +59,8 @@ Run each script as one plain command from your own working folder, giving the sc
 
 ### 2. Pick what to review
 
-1. Call `get_discovery_query_performance` with `filter_preset="top_searched"`, `page_size=20`.
-2. Call `get_discovery_category_performance_table` with `filter_preset="top_categories"`, `page_size=20`. (Don't use `filter_preset="lowest_converting"`; it returns no rows.)
+1. Call `get_discovery_performance_table(entity="query")` with `filter_preset="top_searched"`, `page_size=20`.
+2. Call `get_discovery_performance_table(entity="category")` with `filter_preset="top_categories"`, `page_size=20`. (Don't use `filter_preset="lowest_converting"`; it returns no rows.)
 
 Pick **6–10 pages**: the top 4–5 queries by sessions, covering **different product types** (for apparel: a bottoms query, a dress query, a tops query, an accessory query), plus the top 2–3 real categories and **1–2 high-traffic categories that convert well below the others**. Skip dynamic and collection categories (IDs starting `brg_dyn_`) unless the user asks for them. Note each page's sessions, conversion rate and bounce rate.
 

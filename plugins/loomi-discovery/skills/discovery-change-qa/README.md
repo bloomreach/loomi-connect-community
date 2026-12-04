@@ -6,7 +6,7 @@ Checks one Bloomreach Discovery merchandising change before it goes live: a rank
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_sites`, `list_discovery_accounts` (only to match a name the user gives), `get_ranking_rule`, `search_redirects`, `get_facet_rule`, `list_synonyms_user`, `get_discovery_query_performance`, `get_discovery_category_performance_table`, `get_discovery_product_performance_table`, `search_discovery_product_grid_insights`, `list_site_search_ranking_rules`, `list_category_ranking_rules`, `list_ranking_rules_global`, `list_site_search_media_rules`, `list_category_media_rules`, `list_global_media_rules`, `list_site_search_facets`, `search_discovery_experiments` |
+| **Loomi Connect tools** | `list_discovery_sites`, `list_discovery_accounts` (only to match a name the user gives), `get_ranking_rule`, `search_redirects`, `get_facet_rule`, `list_synonyms_user`, `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `get_discovery_performance_table(entity="product")`, `search_discovery_product_grid_insights`, `list_site_search_ranking_rules`, `list_category_ranking_rules`, `list_ranking_rules_global`, `list_site_search_media_rules`, `list_category_media_rules`, `list_global_media_rules`, `list_site_search_facets`, `search_discovery_experiments` |
 | **Other requirements** | Python 3 for `scripts/change_preview.py` (standard library only); the checks also work by hand |
 | **Tested with** | Claude Code |
 | **Maintainer** | @bloomreach |

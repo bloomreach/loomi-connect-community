@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery and/or Bloomreach Engagement). Python 3 is optional, for the bundled numbers script.
 metadata:
   author: bloomreach
-  version: "0.1.1"
+  version: "0.1.2"
   products: discovery,engagement
   access: read-only
 ---
@@ -32,8 +32,8 @@ This skill uses these Loomi Connect tools:
 | Section | Tools |
 |---|---|
 | Account and site | `list_discovery_accounts` (only if the user doesn't name the account), `list_discovery_sites` |
-| KPIs | `get_discovery_overall_performance`, `get_discovery_search_performance`, `get_discovery_category_performance`, `get_discovery_trend` |
-| Wins, problems, movers | `get_discovery_query_performance` (including the `no_search_results` and `no_revenue` presets), `get_discovery_category_performance_table`, `get_discovery_product_performance_table`, `get_discovery_brand_performance` |
+| KPIs | `get_discovery_performance(tab="overall")`, `get_discovery_performance(tab="search")`, `get_discovery_performance(tab="category")`, `get_discovery_trend` |
+| Wins, problems, movers | `get_discovery_performance_table(entity="query")` (including the `no_search_results` and `no_revenue` presets), `get_discovery_performance_table(entity="category")`, `get_discovery_performance_table(entity="product")`, `get_discovery_performance_table(entity="brand")` |
 | Experiments and work done | `search_discovery_experiments`, `get_discovery_experiment_report`, `list_site_search_ranking_rules`, `list_category_ranking_rules`, `list_ranking_rules_global`, `list_global_media_rules`, `search_redirects` |
 | Health | `get_pixel_health_status`, `search_discovery_catalogs` |
 | Marketing | `list_cloud_organizations`, `list_projects`, `get_campaign_calendar`, `search_scenarios`, `estimate_eql_cost`, `execute_analytics_eql` |
@@ -75,7 +75,7 @@ Make each call **twice**, one at a time, and save every response:
 - **QoQ:** `start_date`/`end_date` = Q, `compare_start_date`/`compare_end_date` = P;
 - **YoY:** `start_date`/`end_date` = Q, `compare_start_date`/`compare_end_date` = Y.
 
-Calls: `get_discovery_overall_performance`; `get_discovery_search_performance`; `get_discovery_category_performance`; and `get_discovery_overall_performance` with `device_type` `"desktop"`, `"mobile"` and `"tablet"` (QoQ only is enough for devices). Then `get_discovery_trend` with `metric="revenue"` for Q, to see the dates covered and any missing or $0 days.
+Calls: `get_discovery_performance(tab="overall")`; `get_discovery_performance(tab="search")`; `get_discovery_performance(tab="category")`; and `get_discovery_performance(tab="overall")` with `device_type` `"desktop"`, `"mobile"` and `"tablet"` (QoQ only is enough for devices). Then `get_discovery_trend` with `metric="revenue"` for Q, to see the dates covered and any missing or $0 days.
 
 A comparison period with no data comes back as zeros and `"NA"` trends, not an error: then report "no data for last year" rather than −100%.
 
@@ -85,11 +85,11 @@ With Q against P (`compare_*` = P), one at a time:
 
 | Table | Call |
 |---|---|
-| Queries | `get_discovery_query_performance` with `sort="browse_sessions"`, `page_size=100` |
-| Categories | `get_discovery_category_performance_table` with `sort="revenue"`, `page_size=100` |
-| Products | `get_discovery_product_performance_table` with `sort="revenue"`, `page_size=100` |
-| Brands | `get_discovery_brand_performance` with `sort="revenue"`, `page_size=100`. With `days=30` it returned a wrong previous period in testing, and explicit quarter dates are untested: check that its total previous revenue is close to the overall card's before using its changes, and otherwise describe brand movers from the product table's `brand` column |
-| Dead ends | `get_discovery_query_performance` with `filter_preset="no_search_results"`, then `"no_revenue"`, each `sort="browse_sessions"`, `page_size=20` |
+| Queries | `get_discovery_performance_table(entity="query")` with `sort="browse_sessions"`, `page_size=100` |
+| Categories | `get_discovery_performance_table(entity="category")` with `sort="revenue"`, `page_size=100` |
+| Products | `get_discovery_performance_table(entity="product")` with `sort="revenue"`, `page_size=100` |
+| Brands | `get_discovery_performance_table(entity="brand")` with `sort="revenue"`, `page_size=100`. With `days=30` it returned a wrong previous period in testing, and explicit quarter dates are untested: check that its total previous revenue is close to the overall card's before using its changes, and otherwise describe brand movers from the product table's `brand` column |
+| Dead ends | `get_discovery_performance_table(entity="query")` with `filter_preset="no_search_results"`, then `"no_revenue"`, each `sort="browse_sessions"`, `page_size=20` |
 
 For a year-on-year view of a table, repeat it with `compare_*` = Y, only if the user asks: it doubles the calls.
 

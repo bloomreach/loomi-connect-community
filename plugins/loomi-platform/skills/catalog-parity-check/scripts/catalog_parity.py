@@ -9,7 +9,7 @@ Usage:
          [--discovery-key pid] [--engagement-key item_id] [--field price=price:price_eur]
          [--top 30] [--out report.json]
 
-  --products           a saved get_discovery_product_performance_table result, sorted by revenue. Its first
+  --products           a saved get_discovery_performance_table (entity=product) result, sorted by revenue. Its first
                        top_sellers rows are tagged top_seller, and every row gives a product's revenue at stake.
   --grid               LABEL=FILE: a saved search_discovery_product_grid_insights result for a top search or
                        category. Its first page_size products are tagged page_one.
@@ -178,7 +178,7 @@ def table_rows(path):
     data = unwrap(read_json(path), path)
     rows = data.get("rows") if isinstance(data, dict) else data
     if not isinstance(rows, list):
-        fail(f"{path}: no rows list found; is this a get_discovery_product_performance_table result?")
+        fail(f"{path}: no rows list found; is this a get_discovery_performance_table (entity=product) result?")
     return rows
 
 
@@ -328,7 +328,7 @@ def display(field, v):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")  # titles can hold any character; Windows consoles default to cp1252
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--products", help="get_discovery_product_performance_table, sorted by revenue: top sellers and revenue at stake")
+    ap.add_argument("--products", help="get_discovery_performance_table (entity=product), sorted by revenue: top sellers and revenue at stake")
     ap.add_argument("--grid", action="append", default=[], type=pair, help="LABEL=FILE: a saved product grid for a top search or category (repeatable)")
     ap.add_argument("--discovery", action="append", default=[], help="search_discovery_catalog_products lookups or pages for the priority sample (repeatable)")
     ap.add_argument("--discovery-random", action="append", default=[], help="search_discovery_catalog_products list pages at random page numbers (repeatable)")

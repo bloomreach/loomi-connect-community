@@ -15,7 +15,7 @@ This is the [charter](../../../../CHARTER.md)'s route for missing capabilities: 
 
 ## Example prompts
 
-- "`get_discovery_category_performance_table` just returned 0 rows with the lowest_converting preset. Report it to the Loomi Connect team."
+- "`get_discovery_performance_table(entity="category")` just returned 0 rows with the lowest_converting preset. Report it to the Loomi Connect team."
 - "Which of the known (bug?) items haven't we reported yet? Let me pick one to send."
 - "There's no tool to read frequency caps per campaign. Ask Loomi Connect to add one."
 

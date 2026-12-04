@@ -26,7 +26,7 @@ You hunt bugs in **loomi-connect-community**: Agent Skills for Bloomreach Loomi 
    - Trailing spaces and case (brand names, lower-cased category IDs), `fl` dropping unknown fields silently.
    - Exit codes and error messages a skill's steps rely on; JSON the skill parses that the script doesn't actually print.
    - Copies of one script in several skills (`grid_positions.py`, `grid_summary.py`) that have drifted apart.
-4. **Steps vs the documented quirks.** A skill that trusts `isLive`, `audienceName`, `syncStatus`, an empty `used_by`, `estimate_eql_cost` validating names, a trailing `in last N days` after `exists[...]`, or `get_discovery_brand_performance` with `days=30`, when `known-tool-behaviour.md` says not to.
+4. **Steps vs the documented quirks.** A skill that trusts `isLive`, `audienceName`, `syncStatus`, an empty `used_by`, `estimate_eql_cost` validating names, a trailing `in last N days` after `exists[...]`, or `get_discovery_performance_table(entity="brand")` with `days=30`, when `known-tool-behaviour.md` says not to.
 5. **EQL.** Queries that don't parse (`from/to`, `by` on funnels), windows that silently become lifetime, category values that differ between events, and `total_price` on `cart_update` being summed.
 6. **Instructions that misfire.** Steps that contradict each other or the Output section; a documented script command that doesn't match the script's real arguments (`--help`); placeholders the assistant would run literally; a "Running the scripts" section that disagrees with how the commands are written.
 7. **Write skills.** A write that can happen before the confirmation step, or a write tool not in the confirmed plan; a default that makes something live (`create_ranking_rule` defaults to `enabled=true`).

@@ -9,7 +9,7 @@ Usage:
                  (data.response.docs), search_discovery_catalog_products records, or Engagement
                  search_catalog_items results; or .jsonl files with one product per line. Write LABEL=FILE
                  to group every product in FILE under LABEL (for pages fetched one category at a time).
-  --performance  a saved get_discovery_product_performance_table result: revenue and views per product,
+  --performance  a saved get_discovery_performance_table (entity=product) result: revenue and views per product,
                  for the exposure ranking.
   --rank         QUERY=FILE: a saved page-one grid for a top query; products on it count as exposed.
   --group-field  the attribute to group by (default: the first of group_fields in references/rules.json).
@@ -336,7 +336,7 @@ def read_performance(paths):
         data = load(path)
         rows = data.get("rows") if isinstance(data, dict) else data
         if not isinstance(rows, list):
-            fail(f"{path}: no rows list found; save the get_discovery_product_performance_table result.")
+            fail(f"{path}: no rows list found; save the get_discovery_performance_table (entity=product) result.")
         for r in rows:
             if not isinstance(r, dict):
                 continue

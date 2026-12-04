@@ -17,9 +17,9 @@ Inputs are read twice (catalog-wide facts, then scoring), one record at a time, 
 catalog never has to fit in memory; stdin is spooled to a temporary file for the second pass.
 
 Options:
-  --performance FILE ...  get_discovery_product_performance_table pages: weights products by
+  --performance FILE ...  get_discovery_performance_table (entity=product) pages: weights products by
                           revenue and visits. Products missing from it had no views.
-  --queries FILE ...      get_discovery_query_performance pages: the words shoppers use, for the
+  --queries FILE ...      get_discovery_performance_table (entity=query) pages: the words shoppers use, for the
                           vocabulary check (V1).
   --synonyms FILE         extra term groups for V1: a JSON list of lists, e.g. [["sofa","couch"]].
   --jsonl OUT             write one result line per product as it is scored ("-" for stdout):

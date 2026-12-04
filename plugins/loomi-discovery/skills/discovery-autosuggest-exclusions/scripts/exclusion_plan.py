@@ -17,7 +17,7 @@ and "add_to_rule_id" to add new keywords to an existing rule instead of creating
 
 --rules are saved search_autosuggest_exclusion_rules results (list pages or one rule's detail): the state
 before the change. --suggestions maps each prefix to what get_autosuggest_results returned for it
-({"dr": ["dress", "dress fabric"]}). --queries are saved get_discovery_query_performance results, used to
+({"dr": ["dress", "dress fabric"]}). --queries are saved get_discovery_performance_table (entity=query) results, used to
 warn before excluding a search shoppers really use.
 
 plan prints the plan file every write skill in this repo uses (docs/skill-authoring.md, "Plan files for
@@ -599,7 +599,7 @@ def main():
     pl.add_argument("--rules", action="append", default=[], required=True,
                     help="saved search_autosuggest_exclusion_rules result, before the change (repeat per page)")
     pl.add_argument("--suggestions", help="prefix -> get_autosuggest_results list, before the change")
-    pl.add_argument("--queries", action="append", default=[], help="saved get_discovery_query_performance result")
+    pl.add_argument("--queries", action="append", default=[], help="saved get_discovery_performance_table (entity=query) result")
     pl.add_argument("--account", required=True, help="the Discovery account name the user confirmed")
     pl.add_argument("--environment", required=True, choices=["staging", "production"],
                     help="where to write (staging first; production needs its own plan and yes)")

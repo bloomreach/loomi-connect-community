@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery; Bloomreach Engagement for campaign and scenario launches). Python 3 is optional, for the bundled calculation script.
 metadata:
   author: bloomreach
-  version: "0.1.6"
+  version: "0.1.7"
   products: discovery,engagement
   access: read-only
 ---
@@ -37,7 +37,7 @@ This skill uses these Loomi Connect tools:
 | Find recent changes | `list_site_search_ranking_rules`, `list_category_ranking_rules`, `list_ranking_rules_global`, `list_synonyms_user`, `list_synonyms_br_generated`, `search_redirects`, `list_site_search_facets`, `list_category_facets`, `list_site_search_media_rules`, `list_category_media_rules`, `search_dynamic_categories`, `search_discovery_experiments` |
 | Change detail | `get_ranking_rule`, `get_facet_rule`, `get_discovery_media_rule`, `search_redirects` (with `rule_id`), `search_dynamic_categories` (with `category_id`) |
 | Did it fire? | `search_discovery_product_grid_insights` |
-| Measure | `get_discovery_query_performance`, `get_discovery_category_performance_table`, `get_discovery_product_performance_table`, `get_discovery_search_performance`, `get_discovery_category_performance`, `get_discovery_overall_performance`, `get_discovery_trend` |
+| Measure | `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `get_discovery_performance_table(entity="product")`, `get_discovery_performance(tab="search")`, `get_discovery_performance(tab="category")`, `get_discovery_performance(tab="overall")`, `get_discovery_trend` |
 | Campaigns (Engagement) | `list_cloud_organizations`, `list_projects`, `get_campaign_calendar`, `search_scenarios`, `search_email_campaigns`, `estimate_eql_cost`, `execute_analytics_eql` |
 
 If one of them isn't available, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use read tools only: `search_tools` also returns write tools; never call them. Check each tool's parameters before calling it.
@@ -122,9 +122,9 @@ Read [references/measurement-plan.md](references/measurement-plan.md) for what t
 
 | Change | Treated (what it affects) | Control (what it doesn't) |
 |---|---|---|
-| Synonym, search ranking rule, redirect, search facet rule, search banner | the query **and its variants**: `get_discovery_query_performance` with `search=<main word>` | the search card (`get_discovery_search_performance`) minus the treated rows, plus comparable untouched queries |
-| Category ranking rule, category facet rule, category banner, dynamic category | the category row: `get_discovery_category_performance_table` | the category card (`get_discovery_category_performance`) minus the treated row, plus sibling categories with no change |
-| Product boost, bury or pin | the boosted products: `get_discovery_product_performance_table` with `search=<title>` | the query or category as a whole, and similar unboosted products |
+| Synonym, search ranking rule, redirect, search facet rule, search banner | the query **and its variants**: `get_discovery_performance_table(entity="query")` with `search=<main word>` | the search card (`get_discovery_performance(tab="search")`) minus the treated rows, plus comparable untouched queries |
+| Category ranking rule, category facet rule, category banner, dynamic category | the category row: `get_discovery_performance_table(entity="category")` | the category card (`get_discovery_performance(tab="category")`) minus the treated row, plus sibling categories with no change |
+| Product boost, bury or pin | the boosted products: `get_discovery_performance_table(entity="product")` with `search=<title>` | the query or category as a whole, and similar unboosted products |
 | Campaign or scenario launch | campaign-event aggregates (see the reference) | the previous equal-length window, and the site-wide trend |
 
 Make each call once with all four dates. For tables, use `page_size` big enough to find the rows, and `search=` to filter by name. Record for each window: **visits, orders (`conversions`), revenue**.

@@ -6,7 +6,7 @@ Triages all of an account's dead-end searches at once: queries with no results, 
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_query_performance`, `search_discovery_product_grid_insights`, `search_redirects`, `list_synonyms_user`, `search_discovery_experiments` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance_table(entity="query")`, `search_discovery_product_grid_insights`, `search_redirects`, `list_synonyms_user`, `search_discovery_experiments` |
 | **Tested with** | Claude Code (manual, read-only run of the method against a demo Discovery account with no sites, at account level). Not yet tested in an OpenAI client |
 | **Maintainer** | Bloomreach |
 

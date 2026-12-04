@@ -11,7 +11,7 @@ It reports each mismatch rate on a random sample of the Discovery catalog with i
 |---|---|
 | **Products** | Discovery, Engagement |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_sites`, `search_discovery_catalogs`, `search_discovery_catalog_products`, `get_discovery_product_performance_table`, `get_discovery_query_performance`, `search_discovery_product_grid_insights`, `list_cloud_organizations`, `list_projects`, `search_catalogs`, `search_catalog_items`, `get_catalog_item` (via `search_tools` and `call_tool`), `get_mapping` |
+| **Loomi Connect tools** | `list_discovery_sites`, `search_discovery_catalogs`, `search_discovery_catalog_products`, `get_discovery_performance_table(entity="product")`, `get_discovery_performance_table(entity="query")`, `search_discovery_product_grid_insights`, `list_cloud_organizations`, `list_projects`, `search_catalogs`, `search_catalog_items`, `get_catalog_item` (via `search_tools` and `call_tool`), `get_mapping` |
 | **Other requirements** | Python 3 for `scripts/catalog_parity.py` (optional; standard library only) |
 | **Tested with** | Claude Code (read-only calls in November 2026 to check tool names and response shapes: Discovery catalog records and not-found lookups on a Bloomreach demo account; Engagement catalog lists, item pages, item lookups by ID and not-found lookups on a demo project. The demo's two catalogs hold different products, so no end-to-end parity run yet. The script is tested on synthetic fixtures) |
 | **Maintainer** | Bloomreach |

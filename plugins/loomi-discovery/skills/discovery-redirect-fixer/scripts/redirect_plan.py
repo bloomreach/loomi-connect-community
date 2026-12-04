@@ -9,7 +9,7 @@ Usage:
 
 plan: --changes is the list of changes to make (references/change-format.md). --redirects are saved search_redirects
 results: list pages (every redirect, for keyword conflicts) and details (rule_id lookups, for the URL and match
-type of each rule the plan touches). --queries are saved get_discovery_query_performance tables (revenue at
+type of each rule the plan touches). --queries are saved get_discovery_performance_table (entity=query) tables (revenue at
 stake). --experiments is a saved search_discovery_experiments result. Prints the plan in the shape in
 docs/skill-authoring.md ("Plan files for write skills"): each change with its status (ready, blocked or no_change),
 kind, before and after, the exact tool and payload, the undo, live impact, problems and warnings, and the batches
@@ -647,7 +647,7 @@ def main():
     p = sub.add_parser("plan", help="turn the requested changes into a plan")
     p.add_argument("--changes", required=True, help="JSON list of changes (references/change-format.md)")
     p.add_argument("--redirects", action="append", required=True, help="saved search_redirects list page or detail (repeat)")
-    p.add_argument("--queries", action="append", default=[], help="saved get_discovery_query_performance table (repeat)")
+    p.add_argument("--queries", action="append", default=[], help="saved get_discovery_performance_table (entity=query) table (repeat)")
     p.add_argument("--experiments", help="saved search_discovery_experiments result")
     p.add_argument("--account", required=True, help="the Discovery account name the user confirmed")
     p.add_argument("--environment", required=True, choices=["staging", "production"])

@@ -1,0 +1,12 @@
+# Loomi Connect tools that were published and aren't any more: name, date found gone, what replaces it.
+# Kept by scripts/update_published_tools.py; edit the replacement column by hand if it's blank.
+# tests/repo/test_tool_names.py fails when a skill, script or doc still names one.
+get_discovery_brand_performance	2026-12-04	get_discovery_performance_table(entity="brand")
+get_discovery_category_performance	2026-12-04	get_discovery_performance(tab="category")
+get_discovery_category_performance_table	2026-12-04	get_discovery_performance_table(entity="category")
+get_discovery_overall_performance	2026-12-04	get_discovery_performance(tab="overall")
+get_discovery_page_performance	2026-12-04	get_discovery_performance_table(entity="page")
+get_discovery_product_performance_table	2026-12-04	get_discovery_performance_table(entity="product")
+get_discovery_products_overview	2026-12-04	get_discovery_performance(tab="products")
+get_discovery_query_performance	2026-12-04	get_discovery_performance_table(entity="query")
+get_discovery_search_performance	2026-12-04	get_discovery_performance(tab="search")

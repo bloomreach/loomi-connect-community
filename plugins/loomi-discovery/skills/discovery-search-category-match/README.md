@@ -6,7 +6,7 @@ For the busiest Bloomreach Discovery searches that name a category ("dresses", "
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `get_discovery_query_performance`, `get_discovery_category_performance_table`, `list_categories`, `list_synonyms_user`, `search_discovery_product_grid_insights`, `list_discovery_sites` |
+| **Loomi Connect tools** | `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `list_categories`, `list_synonyms_user`, `search_discovery_product_grid_insights`, `list_discovery_sites` |
 | **Other requirements** | Python 3 for `scripts/category_match.py` (standard library only); the steps also work by hand |
 | **Tested with** | Claude Code, against a Bloomreach demo Discovery account |
 | **Maintainer** | @bloomreach |

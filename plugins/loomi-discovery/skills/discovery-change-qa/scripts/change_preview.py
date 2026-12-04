@@ -291,7 +291,7 @@ INPUTS = {
     "grid": "saved product grid for a targeted query or category, before the change (repeat per query)",
     "grid-after": "saved product grid fetched with the rule in disabled_customization_ids (removing a rule)",
     "target-grid": "saved product grid for a synonym's target term (repeat per term)",
-    "queries": "saved query performance table (get_discovery_query_performance)",
+    "queries": "saved query performance table (get_discovery_performance_table (entity=query))",
     "categories": "saved category performance table",
     "products": "saved product performance table sorted by revenue",
     "existing": "saved rule, redirect or synonym list to check for clashes (repeat per list)",

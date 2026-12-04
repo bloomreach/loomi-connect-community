@@ -7,9 +7,9 @@ Usage:
 
 Inputs are the raw JSON responses (or files the client saved them to); a comma-separated list
 of files reads several pages of one call:
-  --no-results  get_discovery_query_performance with filter_preset="no_search_results"
-  --no-revenue  get_discovery_query_performance with filter_preset="no_revenue"
-  --top         get_discovery_query_performance with sort="browse_sessions" (the selling searches)
+  --no-results  get_discovery_performance_table (entity=query) with filter_preset="no_search_results"
+  --no-revenue  get_discovery_performance_table (entity=query) with filter_preset="no_revenue"
+  --top         get_discovery_performance_table (entity=query) with sort="browse_sessions" (the selling searches)
   --synonyms    list_synonyms_user        (optional)
   --redirects   search_redirects          (optional)
 
@@ -108,9 +108,13 @@ def read_rows(paths):
 
 def metric(r):
     name = r.get("query") if r.get("query") is not None else r.get("name")
-    sessions = r.get("browse_sessions") if r.get("browse_sessions") is not None else r.get("visits")
+    # With filter_preset="no_search_results" Loomi gives zero_result_sessions instead of browse_sessions or visits,
+    # and no previous period.
+    sessions = next((r.get(k) for k in ("browse_sessions", "visits", "zero_result_sessions") if r.get(k) is not None), None)
     prev = r.get("prev_browse_sessions") if r.get("prev_browse_sessions") is not None else r.get("prev_visits")
-    return {"query": "—" if name is None else str(name), "sessions": num(sessions), "prev_sessions": num(prev),
+    # None when the rows have no previous period (no_search_results), so it doesn't read as a new search.
+    prev = None if prev is None else num(prev)
+    return {"query": "—" if name is None else str(name), "sessions": num(sessions), "prev_sessions": prev,
             "views": num(r.get("product_page_views")), "revenue": num(r.get("revenue"))}
 
 
@@ -223,7 +227,7 @@ def triage(no_results, no_revenue, top, synonym_rows, redirect_rows, rules):
     out = []
     for q, kind in listed:
         cls, twin = classify(q, kind, sellers, synonyms, redirects, rules, intent)
-        row = {"query": q["query"], "kind": kind, "sessions": int(q["sessions"]), "prev_sessions": int(q["prev_sessions"]),
+        row = {"query": q["query"], "kind": kind, "sessions": int(q["sessions"]), "prev_sessions": None if q["prev_sessions"] is None else int(q["prev_sessions"]),
                "class": cls, "reason": REASONS[cls], "revenue_at_stake": round(q["sessions"] * rpv, 2)}
         if twin:
             row["twin"] = {"query": twin["query"], "sessions": int(twin["sessions"]), "revenue": round(twin["revenue"], 2)}

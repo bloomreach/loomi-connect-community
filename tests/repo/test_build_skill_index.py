@@ -138,6 +138,27 @@ class UpdatePublishedToolsTest(unittest.TestCase):
             self.assertEqual([l for l in lines if not l.startswith("#")],
                              ["list_projects\tbootstrap,engagement", "search_scenarios\tengagement,scenario"])
 
+    def test_records_retired_tools_and_names_internal_ones(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, out = Path(tmp) / "tools.json", Path(tmp) / "published-tools.txt"
+            out.write_text("# checked: 2026-11-04\nget_discovery_query_performance\tdiscovery\nlist_projects\tengagement\n", encoding="utf-8")
+            src.write_text(json.dumps({"tools": [
+                {"name": "get_discovery_performance_table", "tags": ["discovery"]},
+                {"name": "whoami", "tags": ["debug", "internal"]},
+                {"name": "list_projects", "tags": ["engagement"]}]}), encoding="utf-8")
+            r = run(UPDATE, src, "--today", "2026-12-04", "--out", out,
+                    "--replacement", 'get_discovery_query_performance=get_discovery_performance_table(entity="query")')
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("Retired: get_discovery_query_performance", r.stdout)
+            self.assertIn("# internal: whoami", out.read_text(encoding="utf-8").splitlines())
+            retired = (Path(tmp) / "retired-tools.txt").read_text(encoding="utf-8").splitlines()
+            self.assertIn('get_discovery_query_performance\t2026-12-04\tget_discovery_performance_table(entity="query")', retired)
+            # A tool that comes back is taken off the retired list.
+            src.write_text(json.dumps({"tools": [{"name": "get_discovery_query_performance", "tags": ["discovery"]}]}), encoding="utf-8")
+            r = run(UPDATE, src, "--today", "2026-12-05", "--out", out)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertNotIn("get_discovery_query_performance", (Path(tmp) / "retired-tools.txt").read_text(encoding="utf-8"))
+
     def test_rejects_a_response_without_tools(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "bad.json"

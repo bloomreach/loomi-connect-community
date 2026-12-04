@@ -6,7 +6,7 @@ Every figure here is an **estimate built on stated assumptions**, not a forecast
 
 - **Size:** the aggregate count for the pattern.
 - **Reachable:** the count that can actually be messaged (contact property has value and, where consent is tracked, has consent). Measure it with one extra count per pattern (see check C3 in opportunity-patterns.md). If you skip it, say "reachability not measured".
-- **Value per conversion:** the store AOV by default (30-day AOV query, pattern V in `winback-opportunity`), or a better figure for the pattern: average cart value for P6 (pattern V2 in `funnel-leak-finder`), the category's AOV for P1 and P5 (from Discovery `get_discovery_query_performance` for matching queries, or ask).
+- **Value per conversion:** the store AOV by default (30-day AOV query, pattern V in `winback-opportunity`), or a better figure for the pattern: average cart value for P6 (pattern V2 in `funnel-leak-finder`), the category's AOV for P1 and P5 (from Discovery `get_discovery_performance_table(entity="query")` for matching queries, or ask).
 - **Response rate:** the share of the reachable audience expected to convert from one programme cycle.
 - **Coverage:** none, inactive (a flow exists but is off or draft), partial (some of the group, or one channel), covered.
 

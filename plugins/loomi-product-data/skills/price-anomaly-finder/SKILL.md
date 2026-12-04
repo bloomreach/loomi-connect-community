@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery; optionally Engagement catalogs). Python 3 is optional, for the bundled script.
 metadata:
   author: bloomreach
-  version: "0.1.0"
+  version: "0.1.1"
   products: discovery,engagement
   access: read-only
 ---
@@ -48,7 +48,7 @@ This skill uses these Loomi Connect tools:
 |---|---|
 | Account and site | `list_discovery_sites`, `search_discovery_catalogs` |
 | Product prices | `search_discovery_product_grid_insights` |
-| Exposure | `get_discovery_product_performance_table`, `get_discovery_query_performance` |
+| Exposure | `get_discovery_performance_table(entity="product")`, `get_discovery_performance_table(entity="query")` |
 | Engagement catalogs (alternative source) | `list_cloud_organizations`, `list_projects`, `search_catalogs`, `search_catalog_items` |
 
 Ask the user for the Discovery account (don't list accounts: Bloomreach staff can see over 1,000). Optionally ask for a site, a scope (whole catalog by default, or named categories) and the window for revenue and views (30 days by default).
@@ -81,8 +81,8 @@ plus the account's own grouping attribute if it has one (`category` isn't return
 
 ### 3. Fetch exposure
 
-1. `get_discovery_product_performance_table` with `sort="revenue"`, `days` (default 30) and a `page_size` that covers `total_rows` (call once with `page_size=1` first). Save it. Revenue comes as a string ("$509264.00"); the script parses it. An empty table (no tracking on the account) is fine: priorities then ignore revenue and the report says so.
-2. Optionally `get_discovery_query_performance` sorted by revenue, then page one (`rows=24`, `fl="pid"`, `extra_params={"facet":"false"}`) of the grid for the top `top_queries` queries. Save each.
+1. `get_discovery_performance_table(entity="product")` with `sort="revenue"`, `days` (default 30) and a `page_size` that covers `total_rows` (call once with `page_size=1` first). Save it. Revenue comes as a string ("$509264.00"); the script parses it. An empty table (no tracking on the account) is fine: priorities then ignore revenue and the report says so.
+2. Optionally `get_discovery_performance_table(entity="query")` sorted by revenue, then page one (`rows=24`, `fl="pid"`, `extra_params={"facet":"false"}`) of the grid for the top `top_queries` queries. Save each.
 
 ### 4. Run the checks
 

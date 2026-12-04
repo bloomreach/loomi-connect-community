@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery and Bloomreach Engagement). Python 3 is optional, for the bundled comparison script.
 metadata:
   author: bloomreach
-  version: "0.1.0"
+  version: "0.1.1"
   products: discovery,engagement
   access: read-only
 ---
@@ -39,7 +39,7 @@ This skill uses these Loomi Connect tools:
 | Area | Tools |
 |---|---|
 | Discovery account and catalog | `list_discovery_sites`, `search_discovery_catalogs`, `search_discovery_catalog_products` |
-| Discovery priority sample | `get_discovery_product_performance_table`, `get_discovery_query_performance`, `search_discovery_product_grid_insights` |
+| Discovery priority sample | `get_discovery_performance_table(entity="product")`, `get_discovery_performance_table(entity="query")`, `search_discovery_product_grid_insights` |
 | Engagement project and catalog | `list_cloud_organizations`, `list_projects`, `search_catalogs`, `search_catalog_items`, `get_catalog_item`, optionally `get_mapping` |
 
 `get_catalog_item` may not be listed directly: find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Check each tool's parameters before calling it. Use read tools only: `search_tools` also returns write tools; never call them.
@@ -79,8 +79,8 @@ The script assumes Discovery's product ID (`pid`) equals Engagement's item ID. C
 
 ### 3. Build the priority sample (the products that matter)
 
-1. `get_discovery_product_performance_table` with `sort="revenue"`, `page_size` = `top_sellers`, last 30 days. Save it: it tags top sellers and gives each product's revenue at stake.
-2. `get_discovery_query_performance` with `sort="revenue"`, `page_size` = `page_one_queries`. For each of those searches, `search_discovery_product_grid_insights` with `rows` = `page_size`, `fl="pid,title"` and `extra_params={"facet":"false"}`. Save each grid.
+1. `get_discovery_performance_table(entity="product")` with `sort="revenue"`, `page_size` = `top_sellers`, last 30 days. Save it: it tags top sellers and gives each product's revenue at stake.
+2. `get_discovery_performance_table(entity="query")` with `sort="revenue"`, `page_size` = `page_one_queries`. For each of those searches, `search_discovery_product_grid_insights` with `rows` = `page_size`, `fl="pid,title"` and `extra_params={"facet":"false"}`. Save each grid.
 3. For each product in the two lists (deduplicated), `search_discovery_catalog_products` with `catalog_name` and `product_id`. Save each response. The grid alone isn't enough: it drops stock fields.
 
 ### 4. Build the random sample (for the rates)

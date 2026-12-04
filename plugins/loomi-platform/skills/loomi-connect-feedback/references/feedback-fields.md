@@ -4,7 +4,7 @@
 
 ```json
 {
-  "tool": "get_discovery_category_performance_table",
+  "tool": "get_discovery_performance_table",
   "product": "discovery",
   "summary": "filter_preset=lowest_converting returns 0 rows",
   "gap_type": "INCOMPLETE_DATA",

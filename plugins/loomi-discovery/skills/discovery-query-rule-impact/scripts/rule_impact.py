@@ -11,12 +11,12 @@ Inputs are saved Loomi Connect results:
   --baseline        search_discovery_product_grid_insights with no rules disabled.
   --toggled         NAME=FILE, the same call with rules in disabled_customization_ids. NAME is the one rule ID
                     disabled, "all_algo" (every ranking algorithm rule disabled together) or "all" (every rule).
-  --query-perf      get_discovery_query_performance (or get_discovery_category_performance_table); the row whose
+  --query-perf      get_discovery_performance_table with entity=query or entity=category; the row whose
                     query (or cat_id / category) equals the query exactly, ignoring case, is used.
   --query-file      a text file holding the query exactly as typed (one trailing newline is stripped). Use it for
                     any query that isn't only letters, digits, spaces and hyphens; --query is for those.
   --product-rpv     get_discovery_product_performance (one product; PID=FILE lets a not-found error count as
-                    missing) or get_discovery_product_performance_table rows. Repeat as needed.
+                    missing) or get_discovery_performance_table (entity=product) rows. Repeat as needed.
   --presence-check  optional, PIDS=FILE: the baseline call (rules on) with fq='pid:"A" OR pid:"B"' for the products
                     that appear only with a rule off; PIDS lists them, comma-separated. A listed product it doesn't
                     return is confirmed hidden by the rules. The file must hold every result (numFound fetched).
@@ -229,7 +229,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--baseline", required=True, help="saved grid with no rules disabled")
     ap.add_argument("--toggled", action="append", default=[], help="NAME=FILE: grid with rule NAME disabled (a rule ID, all_algo or all); repeat")
-    ap.add_argument("--query-perf", help="saved get_discovery_query_performance (or category performance table) result")
+    ap.add_argument("--query-perf", help="saved get_discovery_performance_table result (entity=query or entity=category)")
     ap.add_argument("--query", help="the search query (or category ID), only if it is letters, digits, spaces and hyphens")
     ap.add_argument("--query-file", help="a text file holding the search query (or category ID) exactly as typed")
     ap.add_argument("--product-rpv", action="append", default=[], help="saved product performance result, FILE or PID=FILE; repeat")

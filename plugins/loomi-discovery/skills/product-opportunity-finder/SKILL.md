@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.6"
+  version: "0.1.7"
   products: discovery
   access: read-only
 ---
@@ -33,8 +33,8 @@ This skill uses these Loomi Connect tools:
 | Purpose | Tools |
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
-| Product metrics | `get_discovery_products_overview`, `get_discovery_product_performance_table` |
-| Main queries for a product | `get_discovery_query_performance` |
+| Product metrics | `get_discovery_performance(tab="products")`, `get_discovery_performance_table(entity="product")` |
+| Main queries for a product | `get_discovery_performance_table(entity="query")` |
 | Where products rank | `search_discovery_product_grid_insights` |
 
 If one of them isn't available, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use read tools only: `search_tools` also returns write tools; never call them. Check each tool's parameters before calling it.
@@ -61,8 +61,8 @@ Run each script as one plain command from your own working folder, giving the sc
 
 ### 2. Get the totals and every product
 
-1. Call `get_discovery_products_overview` with `days` (default 30). Note revenue, visits, conversion rate and the `trends`. The account's own trend matters: in a fast-growing period, a product that is flat is losing ground.
-2. Call `get_discovery_product_performance_table` with `sort="revenue"` and a `page_size` that covers `total_rows` (call once with `page_size=1` to read `total_rows`; one page of 7,000 worked in testing). Every row has the current and `prev_*` value of visits, product page views, add-to-cart (ATC), conversions, revenue, RPV, AOV, ATC rate and conversion rate. **There are no impressions**: "visibility" here means product page visits.
+1. Call `get_discovery_performance(tab="products")` with `days` (default 30). Note revenue, visits, conversion rate and the `trends`. The account's own trend matters: in a fast-growing period, a product that is flat is losing ground.
+2. Call `get_discovery_performance_table(entity="product")` with `sort="revenue"` and a `page_size` that covers `total_rows` (call once with `page_size=1` to read `total_rows`; one page of 7,000 worked in testing). Every row has the current and `prev_*` value of visits, product page views, add-to-cart (ATC), conversions, revenue, RPV, AOV, ATC rate and conversion rate. **There are no impressions**: "visibility" here means product page visits.
 3. **Catalog size, for dead weight.** Call `search_discovery_product_grid_insights` with `query="*"`, `rows=1`, `fl="pid"` and `extra_params={"facet":"false"}`, and read `data.response.numFound`. If it is larger than the table's `total_rows`, the difference is products nobody viewed. To list them, page through the same call with `rows=200` and `start` (one call at a time), and pass the saved pages to the script with `--catalog-pids` (one file of product IDs, one per line, also works).
 
 ### 3. Sort the products
@@ -92,7 +92,7 @@ Read the groups with judgement:
 
 For the top 3–5 **hidden gems**, **declining winners driven by visibility**, and **over-exposed** products:
 
-1. **Find the product's main query.** Take the product type from the title ("ring", "jeans", "suit"), and call `get_discovery_query_performance` with `search=<product type>` and `sort="browse_sessions"`. Pick the highest-traffic query that fits the product. Reuse queries across products of the same type.
+1. **Find the product's main query.** Take the product type from the title ("ring", "jeans", "suit"), and call `get_discovery_performance_table(entity="query")` with `search=<product type>` and `sort="browse_sessions"`. Pick the highest-traffic query that fits the product. Reuse queries across products of the same type.
 2. **Run the product grid** for that query with `rows=200`, `fl="pid,title,brand,price"`, one call at a time. Save it.
 3. Run [scripts/grid_positions.py](scripts/grid_positions.py):
 
