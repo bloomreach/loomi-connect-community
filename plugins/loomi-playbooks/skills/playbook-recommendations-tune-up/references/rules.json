@@ -1,0 +1,252 @@
+{
+  "about": "Stages and timing for the recommendations tune-up playbook. scripts/handoff.py reads this file: the stages it tracks, the outcomes each stage can record, and how long to wait between stages. Each key is explained under notes.",
+  "recheck_after_days": 14,
+  "measure_after_days": 28,
+  "wait_outcomes": [
+    "too_early_to_tell"
+  ],
+  "playbooks": {
+    "recommendations-tune-up": {
+      "title": "Recommendations tune-up",
+      "product": "both",
+      "stages": [
+        {
+          "name": "audit",
+          "skill": "recommendation-model-audit",
+          "writes": false,
+          "product": "engagement",
+          "do": "Audit every recommendation engine: unused, on a stale, failing or empty catalog, near-duplicate, unfiltered or over-filtered, and the important placements with no recommendations; add each as a finding. Engine settings (filters, fallback, archiving a duplicate) are the user's change in the Engagement UI: record each one as a change.",
+          "outcomes": [
+            "issues_found",
+            "healthy"
+          ]
+        },
+        {
+          "name": "parity",
+          "skill": "catalog-parity-check",
+          "writes": false,
+          "product": "discovery",
+          "do": "Compare the Engagement catalog the engines recommend from with the Discovery catalog: products missing from either, and wrong price, stock, URL, image or title, ranked by revenue at stake.",
+          "outcomes": [
+            "mismatches_found",
+            "in_sync"
+          ],
+          "skip_when": [
+            {
+              "stage": "audit",
+              "outcomes": [
+                "healthy"
+              ],
+              "reason": "every engine is used, on a fresh catalog and sensibly filtered, and the important placements already show recommendations."
+            }
+          ]
+        },
+        {
+          "name": "fix-catalog",
+          "skill": "engagement-catalog-fixer",
+          "writes": true,
+          "product": "engagement",
+          "do": "Correct the Engagement catalog items the parity check found wrong, batch by batch after its own yes, with a full-item undo for each; give the feed team the list of what only the feed can fix.",
+          "outcomes": [
+            "fixed",
+            "stopped",
+            "not_needed"
+          ],
+          "skip_when": [
+            {
+              "stage": "audit",
+              "outcomes": [
+                "healthy"
+              ],
+              "reason": "every engine is used, on a fresh catalog and sensibly filtered, and the important placements already show recommendations."
+            },
+            {
+              "stage": "parity",
+              "outcomes": [
+                "in_sync"
+              ],
+              "reason": "the two catalogs agree, so there is nothing to fix in the Engagement catalog."
+            },
+            {
+              "stage": "parity",
+              "skipped": true,
+              "reason": "the catalogs weren't compared (no Discovery account, or the user chose not to), so there is no fix list."
+            }
+          ]
+        },
+        {
+          "name": "placement",
+          "skill": "engagement-jinja-writer",
+          "writes": false,
+          "product": "engagement",
+          "do": "Write the recommendations block for one chosen placement: a scenario email or weblayer with no recommendations, or one that calls a duplicate or stale engine. The user pastes it in the Engagement UI (the Visual Builder design for an email); record the change.",
+          "outcomes": [
+            "flow_block",
+            "weblayer_block",
+            "no_placement_change"
+          ],
+          "skip_when": [
+            {
+              "stage": "audit",
+              "outcomes": [
+                "healthy"
+              ],
+              "reason": "every engine is used, on a fresh catalog and sensibly filtered, and the important placements already show recommendations."
+            }
+          ]
+        },
+        {
+          "name": "qa-flow",
+          "skill": "scenario-qa",
+          "writes": false,
+          "product": "engagement",
+          "do": "QA the scenario with the new block until it is GO, then record the day it went live (the user switches it on, or saves it in a running flow, in the Engagement UI).",
+          "outcomes": [
+            "started",
+            "not_launched"
+          ],
+          "skip_when": [
+            {
+              "stage": "audit",
+              "outcomes": [
+                "healthy"
+              ],
+              "reason": "every engine is used, on a fresh catalog and sensibly filtered, and the important placements already show recommendations."
+            },
+            {
+              "stage": "placement",
+              "outcomes": [
+                "no_placement_change"
+              ],
+              "reason": "no placement was changed."
+            },
+            {
+              "stage": "placement",
+              "outcomes": [
+                "weblayer_block"
+              ],
+              "reason": "the change was to a weblayer, which the qa-weblayer stage checks."
+            }
+          ]
+        },
+        {
+          "name": "qa-weblayer",
+          "skill": "engagement-weblayer-qa",
+          "writes": false,
+          "product": "engagement",
+          "do": "QA the weblayer with the new block until it is GO, then record the day it went live in the Engagement UI.",
+          "outcomes": [
+            "started",
+            "not_launched"
+          ],
+          "skip_when": [
+            {
+              "stage": "audit",
+              "outcomes": [
+                "healthy"
+              ],
+              "reason": "every engine is used, on a fresh catalog and sensibly filtered, and the important placements already show recommendations."
+            },
+            {
+              "stage": "placement",
+              "outcomes": [
+                "no_placement_change"
+              ],
+              "reason": "no placement was changed."
+            },
+            {
+              "stage": "placement",
+              "outcomes": [
+                "flow_block"
+              ],
+              "reason": "the change was to a scenario email, which the qa-flow stage checks."
+            }
+          ]
+        },
+        {
+          "name": "recheck",
+          "skill": "recommendation-model-audit",
+          "writes": false,
+          "product": "engagement",
+          "do": "Run the audit again and compare it with the audit stage: which findings are gone, which remain, and whether the fixed catalog items still hold.",
+          "outcomes": [
+            "resolved",
+            "partly_resolved",
+            "unchanged"
+          ],
+          "not_before": {
+            "after_stage": [
+              "audit",
+              "fix-catalog",
+              "qa-flow",
+              "qa-weblayer"
+            ],
+            "days": "recheck_after_days"
+          },
+          "skip_when": [
+            {
+              "stage": "audit",
+              "outcomes": [
+                "healthy"
+              ],
+              "reason": "every engine is used, on a fresh catalog and sensibly filtered, and the important placements already show recommendations."
+            }
+          ]
+        },
+        {
+          "name": "impact",
+          "skill": "change-impact-tracker",
+          "writes": false,
+          "product": "engagement",
+          "do": "Measure the flow email with the new block from the change log as a change to an existing campaign: delivered and clicked before and after, with the project's other email campaigns as the control.",
+          "outcomes": [
+            "worked",
+            "no_clear_effect",
+            "made_it_worse",
+            "too_early_to_tell"
+          ],
+          "not_before": {
+            "after_stage": "qa-flow",
+            "days": "measure_after_days"
+          },
+          "skip_when": [
+            {
+              "stage": "audit",
+              "outcomes": [
+                "healthy"
+              ],
+              "reason": "every engine is used, on a fresh catalog and sensibly filtered, and the important placements already show recommendations."
+            },
+            {
+              "stage": "placement",
+              "outcomes": [
+                "no_placement_change"
+              ],
+              "reason": "no placement was changed."
+            },
+            {
+              "stage": "placement",
+              "outcomes": [
+                "weblayer_block"
+              ],
+              "reason": "change-impact-tracker can't measure a weblayer; A/B test it with playbook-onsite-test instead."
+            },
+            {
+              "stage": "qa-flow",
+              "outcomes": [
+                "not_launched"
+              ],
+              "reason": "the scenario with the new block was never switched on."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "notes": {
+    "recheck_after_days": "Days before the recheck is due, counted from the latest of the audit (engine changes made in the app that day), the catalog fix and the placement going live. The audit flags a catalog as stale after 7 days without a successful import (2 for price or stock catalogs), so two weeks shows whether fixed items held through several imports.",
+    "measure_after_days": "Days after the flow email with the new block went live (the qa-flow stage's done date) before the impact stage is due. change-impact-tracker prefers 7-, 14- or 28-day windows and calls under 7 days too early; 28 gives it the longest window it uses.",
+    "wait_outcomes": "Outcomes that mean a stage isn't finished yet. The script records them only with status in_progress and a --not-before date to come back on. too_early_to_tell is the impact stage's (its way out is no_clear_effect).",
+    "playbooks": "The playbook's title, product and stages in order. A stage names the skill that does it, whether that skill writes, what to do, the outcomes it can record, the product it needs (a stage for a product the run doesn't have is offered as a skip), not_before (wait this rules key's number of days after another stage is done; a list counts from the latest of them that is done) and skip_when (suggest skipping when another stage had one of these outcomes, or every condition under all holds; skips don't cascade, so each stage lists every earlier outcome that ends its path). The playbook is on both products because the parity stage compares with the Discovery catalog; without Discovery it is skipped, and so is the catalog fix. No skill writes recommendation engines, so engine settings are the user's change in the Engagement UI, recorded as changes. engagement-jinja-writer writes the block; the user pastes it into the Visual Builder design (Jinja pasted only into an email's HTML is lost on the next save). One placement per run, so the impact stage can say which change it measured. change-impact-tracker measures an Engagement campaign change by delivered and clicked against other email campaigns; it has no weblayer change type, so a weblayer block is offered the impact stage as a skip, and testing it is playbook-onsite-test."
+  }
+}

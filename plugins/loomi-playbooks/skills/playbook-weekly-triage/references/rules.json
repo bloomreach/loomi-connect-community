@@ -5,7 +5,8 @@
   "playbook_for": {
     "a search query or category losing money, where a merchandising rule may be the cause": "playbook-test-and-learn",
     "dead-end, zero-result or no-revenue searches, or products shoppers can't find": "playbook-findability",
-    "a missing, stopped or weak lifecycle flow, or marketing results falling": "playbook-lifecycle-gap",
+    "a missing, switched-off or weak lifecycle flow, or marketing results falling": "playbook-lifecycle-gap",
+    "a live flow that stopped sending, sends far less than it did, or is mostly suppressed or failing": "playbook-flow-repair",
     "revenue, conversion or order value down with a cause the explain stage found": "playbook-revenue-drop",
     "rising or new searches with demand worth a campaign or a collection": "playbook-search-demand-to-revenue"
   },

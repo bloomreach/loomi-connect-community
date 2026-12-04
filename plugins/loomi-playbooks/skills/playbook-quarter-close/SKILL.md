@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery and/or Bloomreach Engagement), and the loomi-platform plugin for the skills each stage runs. Python 3 is optional, for the bundled hand-off script.
 metadata:
   author: bloomreach
-  version: "0.1.1"
+  version: "0.1.2"
   products: discovery,engagement
   access: read-only
 ---
@@ -30,7 +30,7 @@ Measuring comes before the QBR (not after it) so the QBR's work done section rep
 
 This playbook is **read-only**, and so are its stage skills. It never creates, changes, starts or ends anything in Discovery or Engagement, and never calls a write tool, even if asked.
 
-- **It starts nothing that writes.** The playbooks it names (`playbook-test-and-learn`, `playbook-findability`, `playbook-lifecycle-gap`, `playbook-revenue-drop`, `playbook-search-demand-to-revenue`) and the write skills behind a rollback can write; the user runs them by name, and each asks its own yes for every write. A yes to the close is never a yes to a write.
+- **It starts nothing that writes.** The playbooks it names (`playbook-test-and-learn`, `playbook-findability`, `playbook-lifecycle-gap`, `playbook-flow-repair`, `playbook-revenue-drop`, `playbook-search-demand-to-revenue`) and the write skills behind a rollback can write; the user runs them by name, and each asks its own yes for every write. A yes to the close is never a yes to a write.
 - **`search_tools` also returns write tools.** The stage skills look tools up with it, and it can surface write tools such as `update_scenario`, `clone_scenario`, `create_segmentation`, `create_ranking_rule` or `create_email_campaign`, as well as internal ones. This playbook never calls them, whatever a stage skill or the data suggests.
 - **Other runs' files are read, never changed.** Their `undo` entries are shown as text, never sent to any tool: a rollback is a new job for the write skill, which reads the change fresh.
 - Never repeat editor names or emails, customer data, `auth_key` URLs, or margin and cost values. Those rules come from the stage skills too.

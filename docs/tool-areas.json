@@ -485,6 +485,9 @@
       "discovery",
       "datahub"
     ],
+    "playbook-customer-complaint": [
+      "engagement"
+    ],
     "playbook-deliverability-recovery": [
       "engagement"
     ],
@@ -499,6 +502,9 @@
     "playbook-fix-one-search": [
       "engagement",
       "discovery"
+    ],
+    "playbook-flow-repair": [
+      "engagement"
     ],
     "playbook-governance-review": [
       "engagement",
@@ -561,6 +567,11 @@
     "playbook-reachable-audience": [
       "engagement",
       "discovery"
+    ],
+    "playbook-recommendations-tune-up": [
+      "engagement",
+      "discovery",
+      "datahub"
     ],
     "playbook-revenue-drop": [
       "engagement",

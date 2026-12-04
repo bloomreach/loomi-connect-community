@@ -1,0 +1,189 @@
+{
+  "about": "Stages and timing for the customer-complaint playbook. scripts/handoff.py reads this file: the stages it tracks, the outcomes each stage can record, and how long to wait between stages. Each key is explained under notes.",
+  "retrace_after_days": 7,
+  "wait_outcomes": [
+    "too_early_to_tell"
+  ],
+  "playbooks": {
+    "customer-complaint": {
+      "title": "Customer complaint",
+      "product": "engagement",
+      "stages": [
+        {
+          "name": "profile",
+          "skill": "customer-360-lookup",
+          "writes": false,
+          "do": "Look up the customer by profile link or internal ID only (never an email address): consent, bounces, complaints and unsubscribes on the channel, and recent campaign events. Record customer_cause when the profile alone explains it.",
+          "outcomes": [
+            "customer_cause",
+            "needs_trace"
+          ]
+        },
+        {
+          "name": "trace",
+          "skill": "engagement-scenario-journey-debugger",
+          "writes": false,
+          "do": "Trace the same customer through the scenario: the route they took, the node where it ended and why, with a confidence level. Record where the cause sits.",
+          "outcomes": [
+            "flow_cause",
+            "data_cause",
+            "worked_as_designed",
+            "cant_tell"
+          ],
+          "skip_when": [
+            {
+              "stage": "profile",
+              "outcomes": [
+                "customer_cause"
+              ],
+              "reason": "the customer's own profile explains it (unsubscribed, bounced, complained or withdrew consent), so there is nothing in the flow to trace or fix."
+            }
+          ]
+        },
+        {
+          "name": "scope",
+          "skill": "engagement-scenario-performance",
+          "writes": false,
+          "do": "Read the statuses per step (the skill's raw status cross-tab, before folding) for the step where the customer's route ended, over a period after the date it went wrong and an equal period before: delivered against suppressed, enqueue_failed, failed and aborted. Record systemic when many customers stop there too, isolated when it's this customer only.",
+          "outcomes": [
+            "systemic",
+            "isolated"
+          ],
+          "skip_when": [
+            {
+              "stage": "profile",
+              "outcomes": [
+                "customer_cause"
+              ],
+              "reason": "the customer's own profile explains it (unsubscribed, bounced, complained or withdrew consent), so there is nothing in the flow to trace or fix."
+            },
+            {
+              "stage": "trace",
+              "outcomes": [
+                "worked_as_designed"
+              ],
+              "reason": "the flow did what it was built to do for this customer; changing the design is a request for the flow's owner, not a repair."
+            }
+          ]
+        },
+        {
+          "name": "sweep",
+          "skill": "engagement-journey-health",
+          "writes": false,
+          "do": "Check every live flow for the same failure (the same consent category, frequency policy, missing contact data or broken reference); add each affected flow as a finding with playbook-flow-repair as its next step.",
+          "outcomes": [
+            "same_issue_elsewhere",
+            "only_this_flow"
+          ],
+          "skip_when": [
+            {
+              "stage": "profile",
+              "outcomes": [
+                "customer_cause"
+              ],
+              "reason": "the customer's own profile explains it (unsubscribed, bounced, complained or withdrew consent), so there is nothing in the flow to trace or fix."
+            },
+            {
+              "stage": "trace",
+              "outcomes": [
+                "worked_as_designed"
+              ],
+              "reason": "the flow did what it was built to do for this customer; changing the design is a request for the flow's owner, not a repair."
+            },
+            {
+              "stage": "scope",
+              "outcomes": [
+                "isolated"
+              ],
+              "reason": "only this customer was affected, so there is no wider problem to look for."
+            }
+          ]
+        },
+        {
+          "name": "confirm",
+          "skill": "scenario-qa",
+          "writes": false,
+          "do": "Once the fix is made (by a playbook-flow-repair run, or by the user in the Engagement UI for consent, policy, sender, content or data fixes), QA the fixed flow and record the day it went live. When a flow-repair run already QA'd and switched it on, record fixed_by_flow_repair with that day instead of QA'ing again.",
+          "outcomes": [
+            "fixed",
+            "fixed_by_flow_repair",
+            "not_fixed"
+          ],
+          "skip_when": [
+            {
+              "stage": "profile",
+              "outcomes": [
+                "customer_cause"
+              ],
+              "reason": "the customer's own profile explains it (unsubscribed, bounced, complained or withdrew consent), so there is nothing in the flow to trace or fix."
+            },
+            {
+              "stage": "trace",
+              "outcomes": [
+                "worked_as_designed"
+              ],
+              "reason": "the flow did what it was built to do for this customer; changing the design is a request for the flow's owner, not a repair."
+            },
+            {
+              "stage": "scope",
+              "outcomes": [
+                "isolated"
+              ],
+              "reason": "only this customer was affected, so there is no flow fix to confirm or re-trace."
+            }
+          ]
+        },
+        {
+          "name": "retrace",
+          "skill": "engagement-scenario-journey-debugger",
+          "writes": false,
+          "do": "Trace a customer who entered the flow after the fix, named by the user with a profile link or internal ID (the original customer only if they re-entered), and check they now go where the original customer should have.",
+          "outcomes": [
+            "now_works",
+            "still_fails",
+            "too_early_to_tell"
+          ],
+          "not_before": {
+            "after_stage": "confirm",
+            "days": "retrace_after_days"
+          },
+          "skip_when": [
+            {
+              "stage": "profile",
+              "outcomes": [
+                "customer_cause"
+              ],
+              "reason": "the customer's own profile explains it (unsubscribed, bounced, complained or withdrew consent), so there is nothing in the flow to trace or fix."
+            },
+            {
+              "stage": "trace",
+              "outcomes": [
+                "worked_as_designed"
+              ],
+              "reason": "the flow did what it was built to do for this customer; changing the design is a request for the flow's owner, not a repair."
+            },
+            {
+              "stage": "scope",
+              "outcomes": [
+                "isolated"
+              ],
+              "reason": "only this customer was affected, so there is no flow fix to confirm or re-trace."
+            },
+            {
+              "stage": "confirm",
+              "outcomes": [
+                "not_fixed"
+              ],
+              "reason": "nothing was changed, so there is nothing to re-trace."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "notes": {
+    "retrace_after_days": "Days after the fix went live (the confirm stage's done date) before the retrace is due: long enough for customers to enter most triggered flows again. The retrace waits with too_early_to_tell when no customer has entered since.",
+    "wait_outcomes": "Outcomes that mean a stage isn't finished yet. The script records them only with status in_progress and a --not-before date to come back on. too_early_to_tell is the retrace's (its ways out are now_works and still_fails).",
+    "playbooks": "The playbook's title, product and stages in order. A stage names the skill that does it, whether that skill writes, what to do, the outcomes it can record, not_before (wait this rules key's number of days after another stage is done) and skip_when (suggest skipping when another stage had one of these outcomes; skips don't cascade, so each stage lists every earlier outcome that ends its path). The playbook is read-only and privacy-first: customers are named by profile link or internal ID in the conversation only, never by email, and never in the hand-off file, findings or file names, whose subject is the scenario. Repairs are made by playbook-flow-repair (its own run, its own yes for every write) or by the user in the Engagement UI; this run records the day the fix went live. A data_cause (contact details that arrived after the trigger) and a cant_tell still go through scope and sweep: those are often project-wide."
+  }
+}

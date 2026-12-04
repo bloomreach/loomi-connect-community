@@ -6,7 +6,8 @@
   "playbook_for": {
     "a play to fix a search query or category where a merchandising rule may be the cause, or a change with no clear effect worth testing": "playbook-test-and-learn",
     "a play on dead-end, zero-result or no-revenue searches, or products shoppers can't find": "playbook-findability",
-    "a play to build, fix or restart a lifecycle flow": "playbook-lifecycle-gap",
+    "a play to build or restart a lifecycle flow": "playbook-lifecycle-gap",
+    "a play to repair a live flow that stopped working": "playbook-flow-repair",
     "a play to find and fix why revenue fell": "playbook-revenue-drop",
     "a play on rising search demand worth a campaign or a collection": "playbook-search-demand-to-revenue"
   },
