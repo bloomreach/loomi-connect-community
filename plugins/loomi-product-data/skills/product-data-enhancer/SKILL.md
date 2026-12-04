@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery; optionally Engagement catalogs) and a client whose model can view images (vision); falls back to text-only when images can't be viewed. Python 3 is optional, for the bundled script.
 metadata:
   author: bloomreach
-  version: "0.1.4"
+  version: "0.1.5"
   products: discovery,engagement
   access: read-only
 ---
@@ -34,8 +34,8 @@ This skill uses these Loomi Connect tools:
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
 | Product data and image URLs | `search_discovery_product_grid_insights` (`search_by="product_id"`), `search_discovery_catalogs`, `search_discovery_catalog_products` |
-| Commercial weight, image URL fallback | `get_discovery_product_performance_table` |
-| Shopper language | `get_discovery_query_performance`, `list_synonyms_user`, `list_synonyms_br_generated`, `search_discovery_product_grid_insights` (for the queries that surface the product) |
+| Commercial weight, image URL fallback | `get_discovery_performance_table(entity="product")` |
+| Shopper language | `get_discovery_performance_table(entity="query")`, `list_synonyms_user`, `list_synonyms_br_generated`, `search_discovery_product_grid_insights` (for the queries that surface the product) |
 | Engagement catalogs (alternative source) | `list_cloud_organizations`, `list_projects`, `search_catalogs`, `search_catalog_items` |
 
 If a tool isn't available, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use **read tools only**: `search_tools` also returns write tools (synonym and rule writes go live immediately).
@@ -66,7 +66,7 @@ Run each script as one plain command from your own working folder, giving the sc
    - **IDs given**: use them;
    - **a category**: grid with `search_by="category"`, `query=<cat_id>`, `rows=20`, `fl="pid,title"`;
    - **a search**: grid with `query=<search>`, `rows=20`, `fl="pid,title"`;
-   - **"our top sellers"**: `get_discovery_product_performance_table` sorted by revenue;
+   - **"our top sellers"**: `get_discovery_performance_table(entity="product")` sorted by revenue;
    - **from the audit**: its prioritised IDs.
 3. Cap the batch at 20. If there are more, say how many batches it takes and start with the first.
 4. **Resuming**: if a suggestions `.jsonl` file already exists for this work, read the `product_id` of each line and skip those products.
@@ -87,7 +87,7 @@ See [references/viewing-images.md](references/viewing-images.md) for the image f
 
 Once per product type in the batch (reuse across products of the same type):
 
-1. `get_discovery_query_performance` with `search=<product type>` ("joggers", "necklace"), `sort="browse_sessions"`, `page_size=20`. Note the terms shoppers use, their sessions, and terms that aren't in the product's title or description ("jogger trousers", "track pants").
+1. `get_discovery_performance_table(entity="query")` with `search=<product type>` ("joggers", "necklace"), `sort="browse_sessions"`, `page_size=20`. Note the terms shoppers use, their sessions, and terms that aren't in the product's title or description ("jogger trousers", "track pants").
 2. `list_synonyms_user` and `list_synonyms_br_generated` with a small `limit` to see equivalences the account already uses ("long dress" → "maxi dress").
 3. Optionally, run the grid for the top query (`rows=24`, `fl="pid,title"`) to see whether the product appears on the first page. If it doesn't, its title and attributes probably lack the words shoppers use.
 

@@ -4,7 +4,7 @@
 
 **Prompt:** "Improve the product data for EX-1001 and EX-2002 for SEO and AI search. Plain, friendly voice. Prices are in USD."
 
-**Calls made (one at a time):** the product grid by product ID and `search_discovery_catalog_products` for each product; `get_discovery_query_performance` for "joggers" and for "necklace"; `list_synonyms_user`. Images: EX-1001's main image downloaded to a temporary folder and viewed; EX-2002's image host refused the download (HTTP 403), so it's text-only. One line per product appended to `suggestions_example_apparel_2026-10-08.jsonl`, then `scripts/suggestions_to_files.py`.
+**Calls made (one at a time):** the product grid by product ID and `search_discovery_catalog_products` for each product; `get_discovery_performance_table(entity="query")` for "joggers" and for "necklace"; `list_synonyms_user`. Images: EX-1001's main image downloaded to a temporary folder and viewed; EX-2002's image host refused the download (HTTP 403), so it's text-only. One line per product appended to `suggestions_example_apparel_2026-10-08.jsonl`, then `scripts/suggestions_to_files.py`.
 
 ## Product data suggestions: example_apparel, 2 products (batch 1 of 1)
 

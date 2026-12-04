@@ -6,7 +6,7 @@ Audits an account's search synonyms, both user-created and Bloomreach-generated.
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `list_synonyms_user`, `list_synonyms_br_generated`, `get_discovery_query_performance`, `search_discovery_product_grid_insights` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `list_synonyms_user`, `list_synonyms_br_generated`, `get_discovery_performance_table(entity="query")`, `search_discovery_product_grid_insights` |
 | **Tested with** | Claude Code (manual, read-only run of the method against a demo Discovery account with no sites, at account level). Not yet tested in an OpenAI client |
 | **Maintainer** | Bloomreach |
 

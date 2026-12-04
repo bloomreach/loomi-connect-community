@@ -8,13 +8,13 @@ Usage:
 
   --grid       LABEL=FILE: a saved search_discovery_product_grid_insights result for one query or category,
                fetched with rows = page_size (references/rules.json). LABEL is the query, or category:<id>.
-  --products   a saved get_discovery_product_performance_table result (sort by revenue). Its top
+  --products   a saved get_discovery_performance_table (entity=product) result (sort by revenue). Its top
                top_sellers rows are checked even when they aren't on a saved page one.
   --catalog    a saved search_discovery_catalog_products result (one product by product_id, or a list page):
                product-level stock, prices and thumbnail.
   --variants   PID=FILE: a saved search_discovery_catalog_product_variants result for one product: per-variant
                stock, colour, prices and images. Without it, the grid's inline variants are used (no stock).
-  --queries    a saved get_discovery_query_performance result, to show each query's revenue next to a finding.
+  --queries    a saved get_discovery_performance_table (entity=query) result, to show each query's revenue next to a finding.
 
 The products checked are those on a saved page one, plus the top sellers. For each it reports, with priority
 high / medium / low: out of stock on page one or as a top seller, zero or missing prices, sale price above

@@ -6,7 +6,7 @@ Applies synonym fixes in Bloomreach Discovery after you confirm them. It takes t
 |---|---|
 | **Products** | Discovery |
 | **Access** | **Writes**: creates, updates, enables, disables and deletes user synonyms (`create_synonym`, `update_synonym`, `delete_synonym`), each batch after an explicit yes and each delete after its own |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `list_synonyms_user`, `list_synonyms_br_generated`, `search_discovery_experiments`, `search_discovery_product_grid_insights`, `get_discovery_query_performance`, `create_synonym`, `update_synonym`, `delete_synonym` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `list_synonyms_user`, `list_synonyms_br_generated`, `search_discovery_experiments`, `search_discovery_product_grid_insights`, `get_discovery_performance_table(entity="query")`, `create_synonym`, `update_synonym`, `delete_synonym` |
 | **Other requirements** | Python 3 for `scripts/synonym_plan.py` (standard library only) |
 | **Tested with** | Claude Code (plan script and read calls; the write payloads come from the tools' published schemas) |
 | **Maintainer** | @bloomreach |

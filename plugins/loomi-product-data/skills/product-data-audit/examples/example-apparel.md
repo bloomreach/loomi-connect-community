@@ -4,7 +4,7 @@
 
 **Prompt:** "How good is our product data for SEO and AI search? Where should we start?"
 
-**Calls made (one at a time):** `list_discovery_sites`; the product grid for `*` with facets (catalog shape); `search_discovery_catalog_products` for one product (attribute names); `get_discovery_product_performance_table` (all rows, saved); `get_discovery_query_performance` (top 200 queries, saved); the product grid with a `pid` OR filter, 10 calls of 50 IDs for the top 500 products by revenue. Then `scripts/audit_products.py` on the saved files with `--jsonl audit_results.jsonl --markdown`.
+**Calls made (one at a time):** `list_discovery_sites`; the product grid for `*` with facets (catalog shape); `search_discovery_catalog_products` for one product (attribute names); `get_discovery_performance_table(entity="product")` (all rows, saved); `get_discovery_performance_table(entity="query")` (top 200 queries, saved); the product grid with a `pid` OR filter, 10 calls of 50 IDs for the top 500 products by revenue. Then `scripts/audit_products.py` on the saved files with `--jsonl audit_results.jsonl --markdown`.
 
 ## Product data audit: example_apparel (account level), top 500 products by revenue, last 30 days
 

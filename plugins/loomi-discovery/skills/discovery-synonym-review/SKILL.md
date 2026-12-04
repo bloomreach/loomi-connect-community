@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.2.0"
+  version: "0.2.1"
   products: discovery
   access: read-only
 ---
@@ -31,7 +31,7 @@ This skill uses these Loomi Connect tools:
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
 | Synonym lists | `list_synonyms_user`, `list_synonyms_br_generated` |
-| Traffic | `get_discovery_query_performance` |
+| Traffic | `get_discovery_performance_table(entity="query")` |
 | What actually fires | `search_discovery_product_grid_insights` |
 
 If one of them isn't available, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use read tools only: `search_tools` also returns write tools; never call them. If your client can read MCP resources, read `loomi://guides/discovery-synonyms` for synonym concepts and constraints.
@@ -99,7 +99,7 @@ Don't try to read every Bloomreach-generated synonym. Accounts can have 30,000+,
 
 ### 4. Find the queries that matter
 
-Call `get_discovery_query_performance` one at a time with:
+Call `get_discovery_performance_table(entity="query")` one at a time with:
 
 1. `filter_preset="top_searched"`, `page_size=20`: the queries where synonyms affect the most traffic;
 2. `filter_preset="no_revenue"`, `sort="browse_sessions"`, `page_size=20`: queries where a missing synonym may be the cause.

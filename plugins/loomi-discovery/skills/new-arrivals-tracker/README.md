@@ -6,7 +6,7 @@ Answers "are our new products getting seen?" for a Bloomreach Discovery account.
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `search_discovery_product_grid_insights`, `search_discovery_catalogs`, `search_discovery_catalog_products`, `list_facet_attributes` (via `search_tools` / `call_tool`), `list_categories`, `search_dynamic_categories`, `get_discovery_products_overview`, `get_discovery_product_performance_table`, `get_discovery_query_performance` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `search_discovery_product_grid_insights`, `search_discovery_catalogs`, `search_discovery_catalog_products`, `list_facet_attributes` (via `search_tools` / `call_tool`), `list_categories`, `search_dynamic_categories`, `get_discovery_performance(tab="products")`, `get_discovery_performance_table(entity="product")`, `get_discovery_performance_table(entity="query")` |
 | **Tested with** | Claude Code: a manual read-only run of the method against a demo account at account level (no sites), October 2026. On that account the release data failed the skill's check (every "new" product had earlier views), so the age-adjusted path, the invisible group and the no-views path were tested only with small hand-made fixtures. Site-level reporting, a live existing new-arrivals collection and the `--positions` re-run on a real launch weren't tested |
 | **Maintainer** | Bloomreach |
 

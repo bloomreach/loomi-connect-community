@@ -6,7 +6,7 @@ Reviews the ranking algorithms in Bloomreach Discovery Ranking Studio: which sea
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `search_discovery_catalogs`, `search_ranking_algorithms`, `get_ranking_rule`, `get_discovery_query_performance`, `get_discovery_category_performance_table`, `search_discovery_product_grid_insights` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `search_discovery_catalogs`, `search_ranking_algorithms`, `get_ranking_rule`, `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `search_discovery_product_grid_insights` |
 | **Other requirements** | Python 3 for `scripts/algorithm_review.py` (standard library only) |
 | **Tested with** | Claude Code, against a Bloomreach demo Discovery account |
 | **Maintainer** | @bloomreach |

@@ -6,7 +6,7 @@ Sorts every product in a Bloomreach Discovery account into five groups a merchan
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_products_overview`, `get_discovery_product_performance_table`, `get_discovery_query_performance`, `search_discovery_product_grid_insights` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance(tab="products")`, `get_discovery_performance_table(entity="product")`, `get_discovery_performance_table(entity="query")`, `search_discovery_product_grid_insights` |
 | **Tested with** | Claude Code: a manual read-only run of the method against a demo account at account level (no sites). Site-level reporting, and the dead-weight path on an account whose catalog is larger than its product report, weren't tested live (the dead-weight script path was tested with sample IDs) |
 | **Maintainer** | Bloomreach |
 

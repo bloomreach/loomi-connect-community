@@ -40,7 +40,7 @@ When a market isn't listed, use: New Year and January sales, Valentine's Day, lo
 
 A seasonal idea is only worth suggesting if the account backs it up:
 
-1. **Demand:** related queries are rising or were high in the same window last year. Last year's window comes from `get_discovery_query_performance` with explicit `start_date` and `end_date`.
+1. **Demand:** related queries are rising or were high in the same window last year. Last year's window comes from `get_discovery_performance_table(entity="query")` with explicit `start_date` and `end_date`.
 2. **Stock:** a rule preview returns at least about 12 products from more than one brand.
 3. **No duplicate:** no existing dynamic category already covers it (for example a "Valentine Premium Jewels" category that could be refreshed instead).
 

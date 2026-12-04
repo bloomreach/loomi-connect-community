@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.6"
+  version: "0.1.7"
   products: discovery
   access: read-only
 ---
@@ -28,9 +28,9 @@ This skill uses these Loomi Connect tools:
 | Purpose | Tools |
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
-| Brand metrics | `get_discovery_brand_performance` |
-| Product counts and trends | `get_discovery_product_performance_table`, `get_discovery_products_overview` |
-| Brand-name searches | `get_discovery_query_performance` |
+| Brand metrics | `get_discovery_performance_table(entity="brand")` |
+| Product counts and trends | `get_discovery_performance_table(entity="product")`, `get_discovery_performance(tab="products")` |
+| Brand-name searches | `get_discovery_performance_table(entity="query")` |
 | First-page slots and brand rankings | `search_discovery_product_grid_insights` |
 
 If one of them isn't available, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use read tools only: `search_tools` also returns write tools; never call them. Check each tool's parameters before calling it.
@@ -59,12 +59,12 @@ Run each script as one plain command from your own working folder, giving the sc
 
 Make these calls one at a time, with the same `days`:
 
-1. `get_discovery_brand_performance` with a `page_size` that covers `total_rows` (call once with `page_size=1` to read it). Per brand: visits, product page views, ATC, conversions, revenue, RPV, AOV, ATC rate and conversion rate, with `prev_*` values. **Visibility here means product page visits**; there are no impressions.
-2. `get_discovery_product_performance_table` with `sort="revenue"` and a `page_size` covering `total_rows`. It gives each brand's product count and the previous-period figures used for trends (see the warning below).
-3. `get_discovery_products_overview`, to note the account's totals and trend.
-4. `get_discovery_query_performance` with `sort="browse_sessions"`, `sort_direction="desc"` and `page_size=1000` (or as many as `total_rows`). This is used to find searches that contain a brand name.
+1. `get_discovery_performance_table(entity="brand")` with a `page_size` that covers `total_rows` (call once with `page_size=1` to read it). Per brand: visits, product page views, ATC, conversions, revenue, RPV, AOV, ATC rate and conversion rate, with `prev_*` values. **Visibility here means product page visits**; there are no impressions.
+2. `get_discovery_performance_table(entity="product")` with `sort="revenue"` and a `page_size` covering `total_rows`. It gives each brand's product count and the previous-period figures used for trends (see the warning below).
+3. `get_discovery_performance(tab="products")`, to note the account's totals and trend.
+4. `get_discovery_performance_table(entity="query")` with `sort="browse_sessions"`, `sort_direction="desc"` and `page_size=1000` (or as many as `total_rows`). This is used to find searches that contain a brand name.
 
-**Warning: brand trends.** In testing, `get_discovery_brand_performance` with `days=30` returned previous-period totals far below those of the product table and the products overview ($11.1M against $19.9M), so every brand looked like it had grown about three times faster than the account. With `days=7` they matched. The script rebuilds previous-period figures from the product table and prints a warning if the two disagree. Don't quote the brand table's `change_*` values without checking.
+**Warning: brand trends.** In testing, `get_discovery_performance_table(entity="brand")` with `days=30` returned previous-period totals far below those of the product table and the products overview ($11.1M against $19.9M), so every brand looked like it had grown about three times faster than the account. With `days=7` they matched. The script rebuilds previous-period figures from the product table and prints a warning if the two disagree. Don't quote the brand table's `change_*` values without checking.
 
 ### 3. Measure first-page shelf share
 

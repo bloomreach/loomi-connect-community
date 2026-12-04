@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.5"
+  version: "0.1.6"
   products: discovery
   access: read-only
 ---
@@ -25,7 +25,7 @@ This skill uses these Loomi Connect tools:
 | Purpose | Tools |
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
-| Metrics | `get_discovery_category_performance`, `get_discovery_overall_performance`, `get_discovery_category_performance_table`, `get_discovery_product_performance_table` |
+| Metrics | `get_discovery_performance(tab="category")`, `get_discovery_performance(tab="overall")`, `get_discovery_performance_table(entity="category")`, `get_discovery_performance_table(entity="product")` |
 | Category tree | `list_categories`, `search_dynamic_categories` |
 | Live category pages | `search_discovery_product_grid_insights` with `search_by="category"` |
 | Rules and tests | `list_category_ranking_rules`, `get_ranking_rule`, `list_category_facets`, `list_category_media_rules`, `search_discovery_experiments` |
@@ -55,15 +55,15 @@ Run each script as one plain command from your own working folder, giving the sc
 
 ### 2. Overall category performance
 
-1. Call `get_discovery_category_performance` with `days` (default 30). Note revenue, conversion rate, revenue per visit (RPV), average order value (AOV), bounce rate and add-to-cart rate, with their `trends` against the previous period.
-2. Call `get_discovery_overall_performance` for the same window, and work out the **category share of revenue** (category revenue ÷ overall revenue).
+1. Call `get_discovery_performance(tab="category")` with `days` (default 30). Note revenue, conversion rate, revenue per visit (RPV), average order value (AOV), bounce rate and add-to-cart rate, with their `trends` against the previous period.
+2. Call `get_discovery_performance(tab="overall")` for the same window, and work out the **category share of revenue** (category revenue ÷ overall revenue).
 3. The tools don't echo the dates. Report the window as "last N days, ending on the latest available date".
 
 The summary cards count each visit once across all category pages, so their rates are not comparable with per-category rows. Compare categories only with other categories.
 
 ### 3. Get every category and its place in the tree
 
-1. Call `get_discovery_category_performance_table` with `sort="browse_sessions"`, `sort_direction="desc"` and a `page_size` large enough to cover `total_rows` (or page through). This gives sessions, conversion, bounce, RPV, AOV, add-to-cart rate and product page views, each with the previous period.
+1. Call `get_discovery_performance_table(entity="category")` with `sort="browse_sessions"`, `sort_direction="desc"` and a `page_size` large enough to cover `total_rows` (or page through). This gives sessions, conversion, bounce, RPV, AOV, add-to-cart rate and product page views, each with the previous period.
 2. Call `list_categories` (same `site_group_id`). It returns every category's ID and path. Many category names repeat in different departments (for example `/men/pants` and `/women/pants`), so **always identify a category by its path**, not its name.
 
 `filter_preset="lowest_converting"` returned no rows in testing even when low-converting categories existed. Use `sort="conversion_rate"`, `sort_direction="asc"` instead, and ignore categories with fewer than 100 sessions.
@@ -120,7 +120,7 @@ Pick the 2–3 categories with the most sessions among the underperformers (or t
 
 1. Run the product grid with `search_by="category"`, `query=<categoryId>`, `fl="pid,title,brand,price"` and `rows=24`. Record `numFound`, the top titles, **repeated titles** (variants listed as separate products), and `data.debug.request.experiments` → `customizations_priority.value.ranking` (the ranking rules applied). Audience-targeted rules don't apply in this default view.
 2. Run it again with `rows=200`.
-3. Call `get_discovery_product_performance_table` with `sort="revenue"` and `page_size=1000`. It has no category filter, so products are matched by ID.
+3. Call `get_discovery_performance_table(entity="product")` with `sort="revenue"` and `page_size=1000`. It has no category filter, so products are matched by ID.
 4. Run [scripts/buried_products.py](scripts/buried_products.py):
 
    ```

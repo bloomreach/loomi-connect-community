@@ -6,7 +6,7 @@ Reviews the filters (facets) shoppers see on a Bloomreach Discovery account's to
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_query_performance`, `get_discovery_category_performance_table`, `search_discovery_product_grid_insights`, `list_facets_global`, `list_site_search_facets`, `list_category_facets`, `get_facet_rule`, `list_facet_attributes` (via `search_tools` / `call_tool`) |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `search_discovery_product_grid_insights`, `list_facets_global`, `list_site_search_facets`, `list_category_facets`, `get_facet_rule`, `list_facet_attributes` (via `search_tools` / `call_tool`) |
 | **Tested with** | Claude Code (manual, read-only run of the method against a demo Discovery account with no sites, at account level: 3 search pages, 2 category pages, 4 facet rules, 44 facetable attributes; about 15 calls). Not yet tested in an OpenAI client, and not yet run end-to-end from the skill file in a fresh session |
 | **Maintainer** | Bloomreach |
 

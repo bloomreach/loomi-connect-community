@@ -6,7 +6,7 @@ Audits every merchandising rule in a Bloomreach Discovery account or site and pr
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `list_site_search_ranking_rules`, `list_category_ranking_rules`, `list_ranking_rules_global`, `list_site_search_media_rules`, `list_category_media_rules`, `list_global_media_rules`, `list_site_search_facets`, `list_category_facets`, `list_facets_global`, `search_redirects`, `search_discovery_experiments`, `get_discovery_query_performance`, `get_discovery_category_performance_table`, `get_ranking_rule`, `get_discovery_media_rule`, `get_facet_rule` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `list_site_search_ranking_rules`, `list_category_ranking_rules`, `list_ranking_rules_global`, `list_site_search_media_rules`, `list_category_media_rules`, `list_global_media_rules`, `list_site_search_facets`, `list_category_facets`, `list_facets_global`, `search_redirects`, `search_discovery_experiments`, `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `get_ranking_rule`, `get_discovery_media_rule`, `get_facet_rule` |
 | **Tested with** | Claude Code (manual run of the method against a demo account with about 150 rules; `scripts/audit_rules.py` tested on saved responses from that run) |
 | **Maintainer** | Bloomreach |
 

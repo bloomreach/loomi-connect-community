@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.5"
+  version: "0.1.6"
   products: discovery
   access: read-only
 ---
@@ -34,7 +34,7 @@ This skill uses these Loomi Connect tools:
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
 | Redirects | `search_redirects` (list, then `rule_id` for each rule's URL and match type) |
 | Does a query redirect, and what's behind it | `search_discovery_product_grid_insights` |
-| Search traffic | `get_discovery_query_performance`, `get_discovery_search_performance` |
+| Search traffic | `get_discovery_performance_table(entity="query")`, `get_discovery_performance(tab="search")` |
 | Conflicts | `list_synonyms_user`, `list_synonyms_br_generated`, `list_site_search_ranking_rules`, `list_site_search_media_rules` |
 
 All of these are normally listed directly. If one isn't available in your client, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use read tools only: `search_tools` also returns write tools; never call them.
@@ -73,13 +73,13 @@ For accounts with more than about 40 redirects, fetch details for the enabled on
 
 ### 3. Get search traffic
 
-Call `get_discovery_query_performance`, one at a time, with `days=90`:
+Call `get_discovery_performance_table(entity="query")`, one at a time, with `days=90`:
 
 1. `filter_preset="top_searched"`, `page_size=500`: the main table, for broad-query and navigational checks;
 2. `filter_preset="no_revenue"`, `sort="browse_sessions"`, `page_size=100`: failing searches, where navigational candidates usually hide;
 3. `filter_preset="no_search_results"`, `page_size=100`: zero-result searches.
 
-Then call `get_discovery_search_performance` with `days=90` for the site search baseline (conversion rate, bounce rate). Save the responses.
+Then call `get_discovery_performance(tab="search")` with `days=90` for the site search baseline (conversion rate, bounce rate). Save the responses.
 
 **Redirected searches never appear in query performance**, because they never reach a results page. So there's no click-through or exit rate for a redirect in Loomi Connect. Use the table this way instead:
 

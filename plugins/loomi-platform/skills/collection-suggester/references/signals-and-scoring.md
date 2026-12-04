@@ -6,7 +6,7 @@ Read this in steps 2–4 and 7 of the skill.
 
 As in the `discovery-trending-searches` skill:
 
-- **expected** = previous sessions × (1 + baseline ÷ 100), where the baseline is the overall change in search sessions (`trends.browse_sessions` from `get_discovery_search_performance`).
+- **expected** = previous sessions × (1 + baseline ÷ 100), where the baseline is the overall change in search sessions (`trends.browse_sessions` from `get_discovery_performance(tab="search")`).
 - **vs baseline** = current ÷ expected − 1
 - **trend score** = (current − expected) ÷ √expected
 
@@ -37,9 +37,9 @@ When the shared trait lives only in titles (no facet carries it), the theme is s
 
 ## Rising products (signal c)
 
-From `get_discovery_product_performance_table` (sort by revenue, `page_size=100`), rank products by the same baseline-adjusted trend score on revenue, using the top-100 revenue growth as the baseline. Then look for **clusters**: several rising products that share a category, style or colour suggest a collection. One rising product is not a collection.
+From `get_discovery_performance_table(entity="product")` (sort by revenue, `page_size=100`), rank products by the same baseline-adjusted trend score on revenue, using the top-100 revenue growth as the baseline. Then look for **clusters**: several rising products that share a category, style or colour suggest a collection. One rising product is not a collection.
 
-`get_discovery_products_overview` gives the overall product-driven revenue trend for context.
+`get_discovery_performance(tab="products")` gives the overall product-driven revenue trend for context.
 
 ## Co-purchase affinity (optional, Engagement)
 

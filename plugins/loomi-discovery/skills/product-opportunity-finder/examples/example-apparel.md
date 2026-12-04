@@ -4,7 +4,7 @@ The account name has been changed to a placeholder. The figures come from a real
 
 **Prompt:** "Which products should we boost, bury or fix? Show me where the money is."
 
-**Calls made (one at a time):** `get_discovery_products_overview`; `get_discovery_product_performance_table` (one page of 7,000 rows, saved to a file); the product grid for `*` (catalog count); `get_discovery_query_performance` for "jeans"; the product grid for "jeans", "ring" (200 rows each) and "suit" (24 rows). Then `scripts/product_opportunities.py` and `scripts/grid_positions.py` on the saved files.
+**Calls made (one at a time):** `get_discovery_performance(tab="products")`; `get_discovery_performance_table(entity="product")` (one page of 7,000 rows, saved to a file); the product grid for `*` (catalog count); `get_discovery_performance_table(entity="query")` for "jeans"; the product grid for "jeans", "ring" (200 rows each) and "suit" (24 rows). Then `scripts/product_opportunities.py` and `scripts/grid_positions.py` on the saved files.
 
 ## Product opportunities: example_apparel (account level, no sites), last 30 days
 

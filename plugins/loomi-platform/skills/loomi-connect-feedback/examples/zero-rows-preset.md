@@ -9,7 +9,7 @@ Illustrative only. The account, IDs and response are made up, and the line numbe
 | # | Line | Section | Tools | Item |
 |---|---|---|---|---|
 | 1 | 74 | Discovery / Product grid | `search_discovery_product_grid_insights` | `simple_debug=false` returns HTTP 500 |
-| 2 | 128 | Discovery / Query, product and brand performance | `get_discovery_category_performance_table` | `filter_preset="lowest_converting"` returns 0 rows |
+| 2 | 128 | Discovery / Query, product and brand performance | `get_discovery_performance_table(entity="category")` | `filter_preset="lowest_converting"` returns 0 rows |
 | 3 | 209 | Discovery / Catalog and pixel | `search_discovery_catalog_jobs` | ignores `status="failure"` |
 | … | | | | |
 
@@ -30,7 +30,7 @@ completion_estimate: 3
 client: (never sent; the tool detects it)
 model: (never sent; the tool detects it)
 ----- feedback -----
-[Loomi Connect Community report] get_discovery_category_performance_table — filter_preset=lowest_converting returns 0 rows
+[Loomi Connect Community report] get_discovery_performance_table(entity="category") — filter_preset=lowest_converting returns 0 rows
 
 Product: discovery | Environment: production
 
@@ -38,14 +38,14 @@ Expected: The lowest-converting categories with enough traffic, as the descripti
 Actual: success: true with total_rows 0, while the same call without filter_preset returns rows.
 
 Minimal reproduction (IDs, names, emails, URLs and secrets replaced with placeholders):
-  tool: get_discovery_category_performance_table
+  tool: get_discovery_performance_table(entity="category")
   arguments: {"account_id": "<accountid>", "days": 30, "filter_preset": "lowest_converting"}
 
 Response excerpt (placeholders as above):
 {"data": {"rows": [], "total_rows": 0}, "success": true}
 
 Recorded in the Loomi Connect Community repo's known tool behaviour (Discovery / Query, product and brand performance, line 128): https://github.com/bloomreach/loomi-connect-community/blob/main/docs/known-tool-behaviour.md#L128
-> - `get_discovery_category_performance_table` with `filter_preset="lowest_converting"` returns 0 rows. **(bug?)**
+> - `get_discovery_performance_table(entity="category")` with `filter_preset="lowest_converting"` returns 0 rows. **(bug?)**
 
 Suggestion: Apply the preset, or say in the description which accounts it works for.
 ----- what_i_tried -----
@@ -64,7 +64,7 @@ The user said yes.
 ## After sending
 
 ```
-## Loomi Connect feedback: get_discovery_category_performance_table
+## Loomi Connect feedback: get_discovery_performance_table(entity="category")
 
 **Sent:** accepted (ID fb-0001)
 **Summary:** filter_preset=lowest_converting returns 0 rows · **Gap type:** INCOMPLETE_DATA · **Environment:** production

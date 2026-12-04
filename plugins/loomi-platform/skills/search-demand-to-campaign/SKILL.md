@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server with both Bloomreach Discovery and Bloomreach Engagement.
 metadata:
   author: bloomreach
-  version: "0.1.2"
+  version: "0.1.3"
   products: discovery,engagement
   access: writes
 ---
@@ -42,7 +42,7 @@ If Engagement doesn't track searches, it still delivers steps 1 and 3 as a **cam
 
 | Purpose | Tools |
 |---|---|
-| Discovery | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_search_performance`, `get_discovery_query_performance`, optionally `search_discovery_product_grid_insights` |
+| Discovery | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance(tab="search")`, `get_discovery_performance_table(entity="query")`, optionally `search_discovery_product_grid_insights` |
 | Engagement project | `list_cloud_organizations`, `list_projects` |
 | Tracking and audience | `get_event_schema`, `get_customer_property_schema`, `estimate_eql_cost`, `execute_analytics_eql` |
 | Campaign (writes) | `get_consent_settings`, `search_customer_filters`, `create_email_campaign`, `create_sms_campaign` |
@@ -59,9 +59,9 @@ If one of them isn't available, find it with the Loomi Connect `search_tools` to
 ### 1. Find the search demand (Discovery)
 
 1. **Account and site.** Call `list_discovery_accounts` and then `list_discovery_sites`, asking if there's more than one. If the account has no sites, report at account level: leave out `site_group_id`, `domain_key` and `view_id`, and tell the user.
-2. **Baseline.** Call `get_discovery_search_performance` for the period (default: the last **30 days**, or 7 for "this week"). Record the overall change in search sessions.
-3. **Rising queries.** Call `get_discovery_query_performance` with `sort="browse_sessions"` and `page_size=100`. For each query: expected = `prev_browse_sessions` × (1 + baseline change); extra sessions = current − expected. Rank by extra sessions ÷ √expected, so large queries aren't drowned out by tiny ones. Ignore queries with fewer than about 30 sessions. (The `discovery-trending-searches` skill does this in full, if it's installed.)
-4. **Failing queries.** Call `get_discovery_query_performance` twice more, with `filter_preset="no_search_results"` and then `"no_revenue"`, both sorted by `browse_sessions`.
+2. **Baseline.** Call `get_discovery_performance(tab="search")` for the period (default: the last **30 days**, or 7 for "this week"). Record the overall change in search sessions.
+3. **Rising queries.** Call `get_discovery_performance_table(entity="query")` with `sort="browse_sessions"` and `page_size=100`. For each query: expected = `prev_browse_sessions` × (1 + baseline change); extra sessions = current − expected. Rank by extra sessions ÷ √expected, so large queries aren't drowned out by tiny ones. Ignore queries with fewer than about 30 sessions. (The `discovery-trending-searches` skill does this in full, if it's installed.)
+4. **Failing queries.** Call `get_discovery_performance_table(entity="query")` twice more, with `filter_preset="no_search_results"` and then `"no_revenue"`, both sorted by `browse_sessions`.
    - **Drop rows with 0 current visits.** The zero-results preset also returns queries that had traffic only in the previous period.
    - Treat `no_revenue` rows with **0 product views and 100% bounce** as dead ends, the same as zero results. Many such queries don't appear under `no_search_results`.
 5. **Shortlist 3–5 terms** and classify each:

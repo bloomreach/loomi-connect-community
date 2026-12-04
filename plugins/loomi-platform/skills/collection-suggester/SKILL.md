@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery; Bloomreach Engagement optional). Python 3 is optional, for the bundled scripts.
 metadata:
   author: bloomreach
-  version: "0.1.5"
+  version: "0.1.6"
   products: discovery,engagement
   access: read-only
 ---
@@ -23,9 +23,9 @@ It never creates or changes anything. You output the definitions and the steps t
 | Purpose | Loomi Connect tools |
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
-| Search demand | `get_discovery_search_performance`, `get_discovery_query_performance` |
+| Search demand | `get_discovery_performance(tab="search")`, `get_discovery_performance_table(entity="query")` |
 | What products share; previews | `search_discovery_product_grid_insights` |
-| What's selling | `get_discovery_product_performance_table`, `get_discovery_products_overview` |
+| What's selling | `get_discovery_performance_table(entity="product")`, `get_discovery_performance(tab="products")` |
 | What exists | `list_categories`, `search_dynamic_categories` |
 | Optional co-purchase | `list_cloud_organizations`, `list_projects`, `get_event_schema`, `estimate_eql_cost`, `execute_analytics_eql` |
 
@@ -59,11 +59,11 @@ Run each script as one plain command from your own working folder, giving the sc
 
 ### 2. Find the demand (signals a and b)
 
-1. Call `get_discovery_search_performance` with `days=30`, and again with `days=7`. Record `trends.browse_sessions` for each window: these are the **baselines**.
-2. Call `get_discovery_query_performance` with `sort="browse_sessions"` and `page_size=100`, for each window. Fetch page 2 for large sites. **Don't sort by `change_*`**: tiny queries come first.
+1. Call `get_discovery_performance(tab="search")` with `days=30`, and again with `days=7`. Record `trends.browse_sessions` for each window: these are the **baselines**.
+2. Call `get_discovery_performance_table(entity="query")` with `sort="browse_sessions"` and `page_size=100`, for each window. Fetch page 2 for large sites. **Don't sort by `change_*`**: tiny queries come first.
 3. Rank rising queries **against the baseline** (method in [references/signals-and-scoring.md](references/signals-and-scoring.md)). If you can run Python, the `discovery-trending-searches` skill's `rank_trends.py` does this; otherwise work it out by hand.
 4. Work out the median conversion and bounce rate of the top 20 queries. Mark **underserved** queries: conversion under 75% of the median, or bounce over 1.5 times the median.
-5. For the themes you find, call `get_discovery_query_performance` with `search=<theme word>` (for example "camo") to collect the whole family of wordings, including small ones.
+5. For the themes you find, call `get_discovery_performance_table(entity="query")` with `search=<theme word>` (for example "camo") to collect the whole family of wordings, including small ones.
 
 Shortlist about 15–25 queries: the top risers (7 and 30 days), the biggest underserved queries, and any query families.
 
@@ -87,8 +87,8 @@ For underserved themes, confirm the products really exist before calling it a co
 
 ### 4. Check what's selling (signal c)
 
-1. Call `get_discovery_product_performance_table` with `sort="revenue"` and `page_size=100`. Rank products by revenue growth against the top-100 growth (see the reference), and look for **clusters** of rising products that share a category, style or colour.
-2. Call `get_discovery_products_overview` for the overall product revenue trend.
+1. Call `get_discovery_performance_table(entity="product")` with `sort="revenue"` and `page_size=100`. Rank products by revenue growth against the top-100 growth (see the reference), and look for **clusters** of rising products that share a category, style or colour.
+2. Call `get_discovery_performance(tab="products")` for the overall product revenue trend.
 3. **Optional co-purchase affinity** (Engagement): only if the user wants it. Follow the reference: resolve the project (ask if there's more than one), check `get_event_schema` for a line-item purchase event with categories, **estimate the cost first**, and run only aggregate queries. If purchases don't carry item categories or product IDs per line, say so and skip it. Never read individual customer records.
 
 ### 5. Check the season and market

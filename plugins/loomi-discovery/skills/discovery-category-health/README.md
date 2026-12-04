@@ -6,7 +6,7 @@ The category-page counterpart of [discovery-search-health](../discovery-search-h
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_category_performance`, `get_discovery_overall_performance`, `get_discovery_category_performance_table`, `get_discovery_product_performance_table`, `list_categories`, `search_dynamic_categories`, `search_discovery_product_grid_insights`, `list_category_ranking_rules`, `get_ranking_rule`, `list_category_facets`, `list_category_media_rules`, `search_discovery_experiments` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance(tab="category")`, `get_discovery_performance(tab="overall")`, `get_discovery_performance_table(entity="category")`, `get_discovery_performance_table(entity="product")`, `list_categories`, `search_dynamic_categories`, `search_discovery_product_grid_insights`, `list_category_ranking_rules`, `get_ranking_rule`, `list_category_facets`, `list_category_media_rules`, `search_discovery_experiments` |
 | **Tested with** | Claude Code (manual read-only run of the method against a demo account at account level; site-level reporting not yet tested) |
 | **Maintainer** | Bloomreach |
 

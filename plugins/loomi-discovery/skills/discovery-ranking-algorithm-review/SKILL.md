@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.2"
+  version: "0.1.3"
   products: discovery
   access: read-only
 ---
@@ -29,7 +29,7 @@ Nearby skills:
 
 This skill is **read-only**. It never creates, trains, retrains, re-weights, renames or deletes an algorithm, and never creates or changes a rule. Discovery changes are live immediately and deletes are permanent, so changes go back to the user (in Ranking Studio) or to a skill marked `writes`.
 
-- Use only these read tools: `list_discovery_accounts`, `list_discovery_sites`, `search_discovery_catalogs`, `search_ranking_algorithms`, `get_ranking_rule`, `get_discovery_query_performance`, `get_discovery_category_performance_table`, `search_discovery_product_grid_insights`. `search_tools` also returns write or internal tools (for example `create_abr_algorithm`, `update_ranking_algorithm`, `delete_ranking_algorithm`, `create_ranking_rule`, `update_ranking_rule`, and `retry_abr_training`, which is tagged internal); never call them, even if the user asks you to "just fix it".
+- Use only these read tools: `list_discovery_accounts`, `list_discovery_sites`, `search_discovery_catalogs`, `search_ranking_algorithms`, `get_ranking_rule`, `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")`, `search_discovery_product_grid_insights`. `search_tools` also returns write or internal tools (for example `create_abr_algorithm`, `update_ranking_algorithm`, `delete_ranking_algorithm`, `create_ranking_rule`, `update_ranking_rule`, and `retry_abr_training`, which is tagged internal); never call them, even if the user asks you to "just fix it".
 - **Never repeat editor names or email addresses.** Algorithm records carry `createdBy` and `lastModifiedBy` ("last changed" info), and rules carry `user`. Say "last changed on <date>" instead.
 - **Never repeat** the `auth_key` URLs in product grid debug output (`feUrl`, `sqApiUrl`), or values of internal commercial fields such as `margin` or `cost`. A signal's name (for example "margin") is fine.
 - If a call errors with a list of account names, don't repeat or summarise it; ask the user to check the account name.
@@ -46,7 +46,7 @@ Loomi Connect tools this skill uses (all read-only):
 | Account, site, catalog | `list_discovery_accounts`, `list_discovery_sites`, `search_discovery_catalogs` |
 | Algorithms | `search_ranking_algorithms` (list, then one by `algorithm_id` and `family`) |
 | Where each algorithm is used | `search_discovery_product_grid_insights` (its debug output), `get_ranking_rule` |
-| Traffic | `get_discovery_query_performance`, `get_discovery_category_performance_table` |
+| Traffic | `get_discovery_performance_table(entity="query")`, `get_discovery_performance_table(entity="category")` |
 
 If a tool isn't listed in the client, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`, read tools only.
 
@@ -74,7 +74,7 @@ For each algorithm that isn't `CLASSIC`, call `search_ranking_algorithms` with i
 
 ### 4. Get traffic
 
-Call `get_discovery_query_performance` with `days` set to `perf_days`, `sort="revenue"` and `page_size` of at least `sample_queries`, and `get_discovery_category_performance_table` with `days` set to `perf_days`, `sort="revenue"` and `page_size` of at least `sample_categories` (all in [references/rules.json](references/rules.json)). Save both.
+Call `get_discovery_performance_table(entity="query")` with `days` set to `perf_days`, `sort="revenue"` and `page_size` of at least `sample_queries`, and `get_discovery_performance_table(entity="category")` with `days` set to `perf_days`, `sort="revenue"` and `page_size` of at least `sample_categories` (all in [references/rules.json](references/rules.json)). Save both.
 
 ### 5. See which algorithm each top page uses
 

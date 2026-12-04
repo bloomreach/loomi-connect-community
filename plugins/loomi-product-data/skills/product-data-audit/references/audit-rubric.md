@@ -96,7 +96,7 @@ Report these once, not per product:
 
 ## Commercial weighting
 
-- **Importance** = 0.6 × the product's revenue percentile + 0.4 × its visits percentile, from `get_discovery_product_performance_table` for the chosen window. Products missing from the table had no views: importance 0.
+- **Importance** = 0.6 × the product's revenue percentile + 0.4 × its visits percentile, from `get_discovery_performance_table(entity="product")` for the chosen window. Products missing from the table had no views: importance 0.
 - **Priority** = (100 − score) × (0.2 + importance). A poor product with no traffic still ranks, but below a fair product that earns a lot.
 - A product with **no views and poor data** may be invisible *because* of its data (no product type in the title, no category words). Call these out separately rather than letting them sink.
 

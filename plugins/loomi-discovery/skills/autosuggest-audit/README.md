@@ -6,7 +6,7 @@ Audits Bloomreach Discovery autosuggest, the suggestions shoppers see while they
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_query_performance`, `get_autosuggest_results`, `search_autosuggest_exclusion_rules`, `search_discovery_product_grid_insights` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance_table(entity="query")`, `get_autosuggest_results`, `search_autosuggest_exclusion_rules`, `search_discovery_product_grid_insights` |
 | **Tested with** | Claude Code (manual, read-only run of the method against a demo Discovery account with no sites, at account level: 21 autosuggest prefixes, about 36 calls in all). Not yet tested in an OpenAI client, and not yet run end-to-end from the skill file in a fresh session |
 | **Maintainer** | Bloomreach |
 

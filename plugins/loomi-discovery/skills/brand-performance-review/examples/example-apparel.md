@@ -4,7 +4,7 @@ The account name has been changed to a placeholder. The figures come from a real
 
 **Prompt:** "Give me a brand scorecard for the last 30 days: who should we push, who's underdelivering, and what should our buyers raise with suppliers?"
 
-**Calls made (one at a time):** `get_discovery_brand_performance` (613 brands); `get_discovery_product_performance_table` (6,631 products); `get_discovery_products_overview` (30 and 7 days); `get_discovery_query_performance` (830 queries); the product grid for the top 10 queries (24 rows each); the product grid for "mens belt" and "jeans" (200 rows) and "scharf" (24 rows). Then `scripts/brand_scorecard.py --ignore "AND,Basics"` and `scripts/grid_positions.py`.
+**Calls made (one at a time):** `get_discovery_performance_table(entity="brand")` (613 brands); `get_discovery_performance_table(entity="product")` (6,631 products); `get_discovery_performance(tab="products")` (30 and 7 days); `get_discovery_performance_table(entity="query")` (830 queries); the product grid for the top 10 queries (24 rows each); the product grid for "mens belt" and "jeans" (200 rows) and "scharf" (24 rows). Then `scripts/brand_scorecard.py --ignore "AND,Basics"` and `scripts/grid_positions.py`.
 
 ## Brand performance review: example_apparel (account level, no sites), last 30 days
 

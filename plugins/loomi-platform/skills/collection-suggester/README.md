@@ -6,7 +6,7 @@ Suggests new product collections: groups of products that shoppers want but can'
 |---|---|
 | **Products** | Discovery (Engagement optional, for co-purchase affinity) |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_search_performance`, `get_discovery_query_performance`, `search_discovery_product_grid_insights`, `get_discovery_product_performance_table`, `get_discovery_products_overview`, `list_categories`, `search_dynamic_categories`; optional: `list_cloud_organizations`, `list_projects`, `get_event_schema`, `estimate_eql_cost`, `execute_analytics_eql` |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `get_discovery_performance(tab="search")`, `get_discovery_performance_table(entity="query")`, `search_discovery_product_grid_insights`, `get_discovery_performance_table(entity="product")`, `get_discovery_performance(tab="products")`, `list_categories`, `search_dynamic_categories`; optional: `list_cloud_organizations`, `list_projects`, `get_event_schema`, `estimate_eql_cost`, `execute_analytics_eql` |
 | **Tested with** | Claude Code, by a manual run of the method on a demo Discovery account (account level, no sites) on 8 October 2026. The Engagement schema and cost estimate were checked on a test project; the co-purchase EQL itself was not executed. Not yet tested in an OpenAI client. |
 | **Maintainer** | Bloomreach |
 

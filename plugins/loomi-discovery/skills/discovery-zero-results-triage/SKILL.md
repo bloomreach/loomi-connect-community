@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery). Python 3 is optional, for the bundled scripts.
 metadata:
   author: bloomreach
-  version: "0.3.0"
+  version: "0.3.1"
   products: discovery
   access: read-only
 ---
@@ -34,7 +34,7 @@ This skill uses these Loomi Connect tools:
 | Purpose | Tools |
 |---|---|
 | Account and site | `list_discovery_accounts`, `list_discovery_sites` |
-| Dead-end queries and baseline | `get_discovery_query_performance` |
+| Dead-end queries and baseline | `get_discovery_performance_table(entity="query")` |
 | Live results and variants | `search_discovery_product_grid_insights` |
 | Existing fixes | `search_redirects`, `list_synonyms_user` |
 | A/B tests (optional) | `search_discovery_experiments` |
@@ -63,7 +63,7 @@ Run each script as one plain command from your own working folder, giving the sc
 
 ### 2. Build the list of dead-end queries
 
-Call `get_discovery_query_performance` with `sort="browse_sessions"` and `page_size=50`, once for each of:
+Call `get_discovery_performance_table(entity="query")` with `sort="browse_sessions"` and `page_size=50`, once for each of:
 
 1. `filter_preset="no_search_results"`
 2. `filter_preset="no_revenue"`
@@ -79,7 +79,7 @@ For each remaining query, record sessions, product page views, add-to-cart, boun
 
 **Set the threshold for "meaningful".** A query is **Noise** when it has fewer sessions than `min_sessions` in [references/rules.json](references/rules.json) (5), or fewer than 2 letters and digits, or digits only. Put those straight into Noise, but list them by count.
 
-Also call `get_discovery_query_performance` with `sort="browse_sessions"` and `page_size=100` once: the top searches. The ones with revenue are the **selling searches** a misspelling is matched against. From the 20 busiest, work out the **typical revenue per search session**: the median of revenue ÷ sessions. You need it for the revenue at stake.
+Also call `get_discovery_performance_table(entity="query")` with `sort="browse_sessions"` and `page_size=100` once: the top searches. The ones with revenue are the **selling searches** a misspelling is matched against. From the 20 busiest, work out the **typical revenue per search session**: the median of revenue ÷ sessions. You need it for the revenue at stake.
 
 ### 3. Pre-triage: suggest a likely fix (suggestions only)
 

@@ -4,7 +4,7 @@ Read this when you score candidate products in step 5. For companion families an
 
 ## What counts as evidence
 
-Loomi Connect has no tool that shows which products shoppers clicked or bought **for a given query**. `get_discovery_product_performance_table` is site-wide. So association comes from **where the search engine ranks a product** across the topic's wordings, checked against keyword matching and the product's title:
+Loomi Connect has no tool that shows which products shoppers clicked or bought **for a given query**. `get_discovery_performance_table(entity="product")` is site-wide. So association comes from **where the search engine ranks a product** across the topic's wordings, checked against keyword matching and the product's title:
 
 | Signal | Why it matters | Weight |
 |---|---|---|

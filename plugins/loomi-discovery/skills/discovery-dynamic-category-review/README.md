@@ -8,8 +8,8 @@ It complements [discovery-category-health](../discovery-category-health/), which
 |---|---|
 | **Products** | Discovery |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `search_dynamic_categories`, `list_categories`, `search_discovery_product_grid_insights`, `search_discovery_catalog_products`, `get_discovery_category_performance_table`, `get_discovery_category_performance`, `search_discovery_experiments` |
-| **Tested with** | Claude Code: read-only calls against a demo account to check tool shapes (`list_discovery_accounts`, `search_dynamic_categories` list and by ID, `search_discovery_product_grid_insights` for one dynamic category, `get_discovery_category_performance_table` with `search`, `search_discovery_catalog_products`, `list_categories`). `scripts/review_dynamic_categories.py` tested on synthetic files shaped like those responses. A full end-to-end run, `get_discovery_category_performance`, `search_discovery_experiments`, site-level scoping and OpenAI clients not yet tested |
+| **Loomi Connect tools** | `list_discovery_accounts`, `list_discovery_sites`, `search_dynamic_categories`, `list_categories`, `search_discovery_product_grid_insights`, `search_discovery_catalog_products`, `get_discovery_performance_table(entity="category")`, `get_discovery_performance(tab="category")`, `search_discovery_experiments` |
+| **Tested with** | Claude Code: read-only calls against a demo account to check tool shapes (`list_discovery_accounts`, `search_dynamic_categories` list and by ID, `search_discovery_product_grid_insights` for one dynamic category, `get_discovery_performance_table(entity="category")` with `search`, `search_discovery_catalog_products`, `list_categories`). `scripts/review_dynamic_categories.py` tested on synthetic files shaped like those responses. A full end-to-end run, `get_discovery_performance(tab="category")`, `search_discovery_experiments`, site-level scoping and OpenAI clients not yet tested |
 | **Maintainer** | Bloomreach |
 
 ## Example prompts

@@ -60,6 +60,14 @@ git push origin main
 
 Or select **Sync fork** on your fork's GitHub page.
 
+### When Loomi Connect changes its tools
+
+Loomi Connect renames and retires tools from time to time (in December 2026 the Discovery performance tables became `get_discovery_performance_table`). CI can't reach Loomi Connect, so the live list comes in by hand:
+
+1. In a session with Loomi Connect connected, call `list_all_tools` and save the JSON response.
+2. Run `python3 scripts/update_published_tools.py <saved response.json>`. It rewrites [docs/published-tools.txt](docs/published-tools.txt), adds any tool that's gone to [docs/retired-tools.txt](docs/retired-tools.txt) (give `--replacement OLD=NEW` for what replaces it) and lists the files that still name it.
+3. Run the unit tests. `tests/repo/test_tool_names.py` fails while any skill, script or doc names a retired tool, or a Discovery tool that isn't published. Change those files, bump each changed skill's `metadata.version`, and regenerate the index with `python3 scripts/build_skill_index.py`.
+
 ## Review
 
 - Every PR from a contributor needs **one maintainer approval**.

@@ -6,7 +6,7 @@ Adds, changes or removes Bloomreach Discovery autosuggest exclusion rules, so ba
 |---|---|
 | **Products** | Discovery |
 | **Access** | **Writes**: creates autosuggest exclusion rules (disabled), enables, disables and changes the keywords of exclusion rules, and deletes a rule only when you ask, each batch after you confirm |
-| **Loomi Connect tools** | `search_autosuggest_exclusion_rules`, `get_autosuggest_results`, `get_discovery_query_performance`, `list_discovery_accounts`; writes: `create_autosuggest_exclusion_rule`, `update_autosuggest_exclusion_rule`, `delete_autosuggest_exclusion_rule` (found with `search_tools` and run with `call_tool`) |
+| **Loomi Connect tools** | `search_autosuggest_exclusion_rules`, `get_autosuggest_results`, `get_discovery_performance_table(entity="query")`, `list_discovery_accounts`; writes: `create_autosuggest_exclusion_rule`, `update_autosuggest_exclusion_rule`, `delete_autosuggest_exclusion_rule` (found with `search_tools` and run with `call_tool`) |
 | **Other requirements** | Python 3 for `scripts/exclusion_plan.py` (standard library only) |
 | **Tested with** | Claude Code (scripts and read calls; the write payloads come from the tools' published schemas) |
 | **Maintainer** | @bloomreach |

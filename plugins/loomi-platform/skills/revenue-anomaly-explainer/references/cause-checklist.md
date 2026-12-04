@@ -33,7 +33,7 @@ Keep a rule if **any** of these falls in the window:
 
 Then match it to the contributors:
 
-- a site search rule's `queries[].query` against the query table (a phrase-match rule on "shirt" also affects "shirt women" and "collared shirt": check those too with `get_discovery_query_performance` and `search=<term>`);
+- a site search rule's `queries[].query` against the query table (a phrase-match rule on "shirt" also affects "shirt women" and "collared shirt": check those too with `get_discovery_performance_table(entity="query")` and `search=<term>`);
 - a category rule's `queries[].query` is a category ID: match it to `cat_id` in the category table;
 - a global rule (`*`) affects everything; look for a step in the daily trend on its date.
 

@@ -9,14 +9,14 @@ Usage:
 
 Inputs (each a saved tool result):
   --performance  get_discovery_product_performance for the product (30-day totals).
-  --table        get_discovery_product_performance_table pages; the product's row adds the previous
+  --table        get_discovery_performance_table (entity=product) pages; the product's row adds the previous
                  period, and other rows count as peers if they're in a --category-grid.
   --peer         get_discovery_product_performance for peer products (repeat).
   --catalog      search_discovery_catalog_products with product_id.
   --variants     search_discovery_catalog_product_variants pages (repeat).
   --grid         QUERY=FILE: search_discovery_product_grid_insights for a search query (repeat).
   --category-grid  CATEGORY=FILE: the same tool with search_by="category" (repeat).
-  --queries      get_discovery_query_performance, to weight each query by its revenue.
+  --queries      get_discovery_performance_table (entity=query), to weight each query by its revenue.
 
 Prints JSON: the product's performance against the median of its category peers, its position on
 every grid given, the merchandising rules that boost, pin, bury or exclude it, its catalog and
@@ -131,7 +131,7 @@ def table_rows(paths):
     for p in paths:
         data = load(p)
         if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
-            fail(f"{p}: not a get_discovery_product_performance_table result (no rows).")
+            fail(f"{p}: not a get_discovery_performance_table (entity=product) result (no rows).")
         for r in data["rows"]:
             if not isinstance(r, dict) or r.get("prod_id") is None:
                 fail(f"{p}: a row has no prod_id.")
@@ -329,13 +329,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pid", required=True, help="the product ID")
     ap.add_argument("--performance", required=True, help="get_discovery_product_performance for the product")
-    ap.add_argument("--table", action="append", default=[], help="get_discovery_product_performance_table page")
+    ap.add_argument("--table", action="append", default=[], help="get_discovery_performance_table (entity=product) page")
     ap.add_argument("--peer", action="append", default=[], help="get_discovery_product_performance for a peer")
     ap.add_argument("--catalog", help="search_discovery_catalog_products with product_id")
     ap.add_argument("--variants", action="append", default=[], help="search_discovery_catalog_product_variants page")
     ap.add_argument("--grid", action="append", default=[], type=name_file, help="QUERY=FILE search grid")
     ap.add_argument("--category-grid", action="append", default=[], type=name_file, help="CATEGORY=FILE category grid")
-    ap.add_argument("--queries", help="get_discovery_query_performance result, for query revenue")
+    ap.add_argument("--queries", help="get_discovery_performance_table (entity=query) result, for query revenue")
     ap.add_argument("--page-size", type=int, default=RULES["page_size"], help="products on page one (default: rules)")
     ap.add_argument("--today", type=today_arg, help="YYYY-MM-DD for the report date (default: today, UTC)")
     ap.add_argument("--out", help="also write the JSON result to this file")
