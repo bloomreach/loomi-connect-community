@@ -12,11 +12,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PUBLISHED = ROOT / "docs" / "published-tools.txt"
 RETIRED = ROOT / "docs" / "retired-tools.txt"
+SCHEMAS = ROOT / "docs" / "tool-schemas.txt"
 SCANNED = ["plugins", "docs", "templates", "scripts"]
 TOP_LEVEL = ["README.md", "CONTRIBUTING.md", "SKILLS.md", "CHARTER.md"]
 SUFFIXES = {".md", ".py", ".json", ".txt", ".yaml", ".yml"}
 # The lists themselves, and this repo's record of what changed.
-SKIPPED = {PUBLISHED, RETIRED}
+SKIPPED = {PUBLISHED, RETIRED, SCHEMAS}
 # Every Discovery tool is named this way, so any such name must be one Loomi Connect publishes.
 DISCOVERY_TOOL = re.compile(r"(?<![A-Za-z0-9_])((?:get|list|search)_discovery_[a-z0-9_]*[a-z0-9])(?![A-Za-z0-9_])")
 
