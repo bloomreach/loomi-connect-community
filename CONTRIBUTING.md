@@ -62,11 +62,18 @@ Or select **Sync fork** on your fork's GitHub page.
 
 ### When Loomi Connect changes its tools
 
-Loomi Connect renames and retires tools from time to time (in December 2026 the Discovery performance tables became `get_discovery_performance_table`). CI can't reach Loomi Connect, so the live list comes in by hand:
+Loomi Connect renames and retires tools from time to time (in December 2026 the Discovery performance tables became `get_discovery_performance_table`). It also changes arguments, defaults and response shapes, which break skills silently. CI can't reach Loomi Connect, so a maintainer checks by hand:
+
+- **every week;**
+- **before merging a PR** that names a tool no skill used before;
+- **whenever a skill suddenly misbehaves.**
+
+In Claude Code, the `tool-drift-checker` agent in `.claude/agents/` does all of the steps below and reports what changed. By hand:
 
 1. In a session with Loomi Connect connected, call `list_all_tools` and save the JSON response.
 2. Run `python3 scripts/update_published_tools.py <saved response.json>`. It rewrites [docs/published-tools.txt](docs/published-tools.txt), adds any tool that's gone to [docs/retired-tools.txt](docs/retired-tools.txt) (give `--replacement OLD=NEW` for what replaces it) and lists the files that still name it.
-3. Run the unit tests. `tests/repo/test_tool_names.py` fails while any skill, script or doc names a retired tool, or a Discovery tool that isn't published. Change those files, bump each changed skill's `metadata.version`, and regenerate the index with `python3 scripts/build_skill_index.py`.
+3. Check every tool's schema, round robin, in batches of 30. `python3 scripts/update_tool_schemas.py --due 30 --not-since <sweep start date>` lists the next batch. For each tool in it, call `search_tools` with the tool's name and save the whole response. Then run `python3 scripts/update_tool_schemas.py <saved responses ...>`. Repeat until `--due` lists nothing. With the agent, run it once per batch, one after another, so no single run holds every schema. It updates the fingerprints in [docs/tool-schemas.txt](docs/tool-schemas.txt) and reports every changed argument, default, enum, response field, hint or description, with the files that name the tool.
+4. Run the unit tests. `tests/repo/test_tool_names.py` fails while any skill, script or doc names a retired tool, or a Discovery tool that isn't published. Change those files, and any that rely on a changed schema. Bump each changed skill's `metadata.version`, and regenerate the index with `python3 scripts/build_skill_index.py`.
 
 ## Review
 

@@ -20,6 +20,7 @@ You look at **how** something is built. Other agents own these areas, so hand it
 | Overlapping skills, drift between copies of a shared script across skills | `modularity-reviewer` |
 | Missing tests | `test-gap-finder` |
 | By-hand maths that should be a script | `llm-to-script` |
+| Loomi Connect tools or schemas that changed under the skills | `tool-drift-checker` |
 
 When something is both a best-practice issue and one of those, report the best-practice angle in one line and name the owner.
 

@@ -138,7 +138,7 @@ def files_naming(name):
     found = []
     for top in SCANNED:
         for f in sorted((ROOT / top).rglob("*")):
-            if f.is_file() and f.suffix in (".md", ".py", ".json", ".txt") and f.name not in ("published-tools.txt", "retired-tools.txt"):
+            if f.is_file() and f.suffix in (".md", ".py", ".json", ".txt") and f.name not in ("published-tools.txt", "retired-tools.txt", "tool-schemas.txt"):
                 if pattern.search(f.read_text(encoding="utf-8", errors="replace")):
                     found.append(f.relative_to(ROOT).as_posix())
     return found
