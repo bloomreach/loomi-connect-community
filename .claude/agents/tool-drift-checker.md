@@ -17,7 +17,7 @@ You check whether **Loomi Connect**, the MCP server every skill in **loomi-conne
 ## How to work
 
 1. **Names.** Call `list_all_tools`, save the response, and run `python3 scripts/update_published_tools.py <saved.json>`. Report tools that are new, gone or re-tagged (`git diff docs/published-tools.txt`). For a retired tool, find its replacement with `search_tools` and pass it with `--replacement OLD=NEW`. Then run `python3 -m unittest tests.repo.test_tool_names` to list every file that still names it.
-2. **Pick the schemas to refresh.** Every published tool that is new, re-tagged or named in this check's trigger (the PR under review, the misbehaving skill) is due now. Then add the oldest from `python3 scripts/update_tool_schemas.py --due 30`. Thirty a week covers all the tools skills use in about six weeks, without flooding one session with schema text.
+2. **Pick the schemas to refresh.** Every published tool that is new, re-tagged or named in this check's trigger (the PR under review, the misbehaving skill) is due now. Then take one batch: `python3 scripts/update_tool_schemas.py --due 30 --not-since <sweep start date>`. You'll be given the sweep's start date; if not, use today's. A weekly check is a full sweep: every tool skills name, round robin, in batches of 30. Each batch runs as a fresh run of this agent, so no single run is flooded with schema text. Do one batch per run, then say in the report how many tools `--due` still lists. When it lists none, the sweep is complete. Batches run one after another, never in parallel, because they share one file and one rate limit.
 3. **Schemas.** For each due tool, call `search_tools` with the tool's exact name as the query and save the whole response. It returns full input and output schemas for several tools at once, and every one gets fingerprinted, so skip tools a saved response has already covered. If the exact name isn't among the results, try a query made of the words in its name; if it still doesn't appear, report it. Then run `python3 scripts/update_tool_schemas.py <saved.json> ...`.
 4. **Read each change.** For every `Changed:` tool:
    - **Argument added, removed, renamed or now required; default or enum changed:** grep the skills and scripts the script lists for the old argument or value, and say which steps would now send a bad call or get different behaviour. A changed default that makes something live (`enabled`) or widens a write is the most serious kind.
@@ -38,7 +38,7 @@ Then list:
 
 - documented behaviour re-checked, with its result;
 - the files you refreshed;
-- how many tools the schema refresh covered and which are still due;
+- how many tools this batch covered, and how many `--due` still lists for the sweep (0 means the sweep is complete);
 - anything you couldn't check, and why.
 
 Put a version bump on every skill a fix would touch (`metadata.version`) in the Fix column, as the maintainers do. Other agents own the follow-up: hand script bugs to `bug-hunter` and tests for new response shapes to `test-gap-finder`.

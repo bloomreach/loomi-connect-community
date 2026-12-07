@@ -98,6 +98,17 @@ class UpdateToolSchemasTest(unittest.TestCase):
         self.assertIn("Changed: get_discovery_performance_table", r.stdout)
         self.assertIn("+ desc: sha256:", r.stdout)
 
+    def test_not_since_leaves_out_tools_checked_in_this_sweep(self):
+        self.run_script(self.save("a.json", [tool(), tool(name="list_synonyms_user")]), "--out", self.out,
+                        "--today", "2026-12-07")
+        r = self.run_script("--due", "500", "--not-since", "2026-12-07", "--out", self.out)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        names = r.stdout.split()
+        self.assertNotIn("get_discovery_performance_table", names)
+        self.assertNotIn("list_synonyms_user", names)
+        r = self.run_script("--due", "500", "--not-since", "2026-12-08", "--out", self.out)
+        self.assertIn("get_discovery_performance_table", r.stdout.split())
+
     def test_drops_tools_that_are_not_published(self):
         r = self.run_script(self.save("a.json", [tool(), tool(name="not_a_published_tool")]), "--out", self.out)
         self.assertEqual(r.returncode, 0, r.stderr)

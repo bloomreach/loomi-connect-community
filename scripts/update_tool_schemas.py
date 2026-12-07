@@ -17,8 +17,13 @@ the responses keep their old fingerprint and date, so a partial refresh is fine.
 
     python3 scripts/update_tool_schemas.py --due 30
 
-lists the published tools that skills name, never-fingerprinted first, then oldest. Add --check to report
-changes without writing. Standard library only; no network access.
+lists the published tools that skills name, never-fingerprinted first, then oldest. A full sweep works through
+every tool in batches, round robin: give the sweep's start date with --not-since and run batches until --due
+lists nothing:
+
+    python3 scripts/update_tool_schemas.py --due 30 --not-since 2026-12-07
+
+Add --check to report changes without writing. Standard library only; no network access.
 """
 import argparse
 import datetime as dt
@@ -193,6 +198,8 @@ def main():
     ap.add_argument("--check", action="store_true", help="report changes without writing")
     ap.add_argument("--due", type=int, metavar="N",
                     help="list the N published tools that skills name, never-fingerprinted first, then oldest")
+    ap.add_argument("--not-since", metavar="YYYY-MM-DD",
+                    help="with --due: leave out tools fingerprinted on or after this date (a sweep's start)")
     a = ap.parse_args()
     out = Path(a.out)
     old = read_file(out)
@@ -204,6 +211,12 @@ def main():
         pattern = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(map(re.escape, sorted(names, key=len, reverse=True)))
                              + r")(?![A-Za-z0-9_])")
         named = sorted({m for t in files_text().values() for m in pattern.findall(t)})
+        if a.not_since:
+            try:
+                dt.date.fromisoformat(a.not_since)
+            except ValueError:
+                fail(f"--not-since must be YYYY-MM-DD, got {a.not_since!r}")
+            named = [n for n in named if n not in old or old[n][0] < a.not_since]
         order = sorted(named, key=lambda n: (n in old, old.get(n, ("", []))[0], n))
         print("\n".join(order[:max(a.due, 0)]))
         return
