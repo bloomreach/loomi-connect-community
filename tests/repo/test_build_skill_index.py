@@ -159,6 +159,41 @@ class UpdatePublishedToolsTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertNotIn("get_discovery_query_performance", (Path(tmp) / "retired-tools.txt").read_text(encoding="utf-8"))
 
+    def test_reports_new_and_retagged_tools_and_guide_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, out, guides = Path(tmp) / "tools.json", Path(tmp) / "published-tools.txt", Path(tmp) / "guides.json"
+            src.write_text(json.dumps({"tools": [{"name": "list_projects", "tags": ["engagement"]}]}), encoding="utf-8")
+            guides.write_text(json.dumps({"success": True, "guides": [
+                {"name": "navigation", "size_bytes": 7911}, {"name": "discovery-synonyms", "size_bytes": 3639}]}),
+                encoding="utf-8")
+            r = run(UPDATE, src, "--today", "2026-12-07", "--out", out, "--guides", guides)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("# guides: discovery-synonyms=3639,navigation=7911", out.read_text(encoding="utf-8").splitlines())
+            # Without --guides the line is kept as it was.
+            r = run(UPDATE, src, "--today", "2026-12-08", "--out", out)
+            self.assertIn("# guides: discovery-synonyms=3639,navigation=7911", out.read_text(encoding="utf-8").splitlines())
+            src.write_text(json.dumps({"tools": [{"name": "list_projects", "tags": ["engagement", "bootstrap"]},
+                                                 {"name": "search_scenarios", "tags": ["engagement"]}]}), encoding="utf-8")
+            guides.write_text(json.dumps({"guides": [
+                {"name": "navigation", "size_bytes": 8120}, {"name": "scenario-exploration", "size_bytes": 4442}]}),
+                encoding="utf-8")
+            r = run(UPDATE, src, "--today", "2026-12-14", "--out", out, "--guides", guides)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("New: search_scenarios (engagement)", r.stdout)
+            self.assertIn("Re-tagged: list_projects (engagement -> bootstrap,engagement)", r.stdout)
+            self.assertIn("Guide changed: navigation (7911 -> 8120 bytes)", r.stdout)
+            self.assertIn("Guide new: scenario-exploration (4442 bytes)", r.stdout)
+            self.assertIn("Guide gone: discovery-synonyms", r.stdout)
+
+    def test_rejects_a_guides_response_without_guides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, guides = Path(tmp) / "tools.json", Path(tmp) / "guides.json"
+            src.write_text(json.dumps({"tools": [{"name": "list_projects", "tags": ["engagement"]}]}), encoding="utf-8")
+            guides.write_text('{"success": true, "content": "a single guide"}', encoding="utf-8")
+            r = run(UPDATE, src, "--out", Path(tmp) / "out.txt", "--guides", guides)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("no 'guides' list", r.stderr)
+
     def test_rejects_a_response_without_tools(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "bad.json"

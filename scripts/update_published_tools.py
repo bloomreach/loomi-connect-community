@@ -10,7 +10,12 @@ it can't be fetched here or in CI. In a session with Loomi Connect connected, ca
 Tools tagged `internal` are left out: skills never call them (see CHARTER.md). Their names go in a
 `# internal:` line, so the tool-name test knows them.
 
-Tools that were on the list before and aren't now are added to docs/retired-tools.txt (with the date, and a
+To also watch the guides, call `get_guide` with no arguments, save that response, and add
+`--guides <saved get_guide response.json>`. Each guide's name and size go in a `# guides:` line. A guide whose
+size changed, or that is new or gone, is reported: it's a cheap sign that the tools in its area changed, and
+worth a closer look at that area only. Without --guides, the existing `# guides:` line is kept as it was.
+
+New and re-tagged tools are reported too. Tools that were on the list before and aren't now are added to docs/retired-tools.txt (with the date, and a
 replacement given with --replacement), and the files that still name them are listed: tests/repo/test_tool_names.py
 fails until they're changed. A retired tool that comes back is taken off that file.
 Standard library only; no network access.
@@ -48,6 +53,7 @@ def main():
     ap.add_argument("--today", help="date the list was checked, YYYY-MM-DD (default: today, UTC)")
     ap.add_argument("--out", default=str(OUT), help="file to write (default: docs/published-tools.txt)")
     ap.add_argument("--retired", help="retired tools file (default: retired-tools.txt beside --out)")
+    ap.add_argument("--guides", help="saved get_guide response (no arguments), to record and compare guide sizes")
     ap.add_argument("--replacement", action="append", default=[], metavar="OLD=NEW",
                     help="what replaces a retired tool, for retired-tools.txt (repeat)")
     a = ap.parse_args()
@@ -74,19 +80,81 @@ def main():
         rows.append(f"{name}\t{','.join(tags)}")
     out = Path(a.out)
     before = published_names(out)
+    old_tags, old_guides = published_tags(out), guides_line(out)
     now = {r.split("\t")[0] for r in rows} | set(internal)
-    text = HEADER + f"# checked: {today}\n" + f"# internal: {','.join(sorted(internal))}\n" + "\n".join(sorted(rows)) + "\n"
+    guides = old_guides
+    if a.guides:
+        guides = read_guides(a.guides)
+    text = HEADER + f"# checked: {today}\n" + f"# internal: {','.join(sorted(internal))}\n"
+    if guides is not None:
+        text += "# guides: " + ",".join(f"{n}={s}" for n, s in sorted(guides.items())) + "\n"
+    text += "\n".join(sorted(rows)) + "\n"
     try:
         out.write_text(text, encoding="utf-8", newline="\n")
     except OSError as e:
         fail(f"Can't write {a.out}: {e}")
     print(f"Wrote {len(rows)} tools (checked {today}) to {a.out}")
+    for row in sorted(rows):
+        name, tags = row.split("\t")
+        if old_tags and name not in before:
+            print(f"New: {name} ({tags})")
+        elif name in old_tags and old_tags[name] != tags:
+            print(f"Re-tagged: {name} ({old_tags[name]} -> {tags})")
+    if a.guides and old_guides is not None:
+        for n in sorted(set(old_guides) | set(guides)):
+            if n not in old_guides:
+                print(f"Guide new: {n} ({guides[n]} bytes)")
+            elif n not in guides:
+                print(f"Guide gone: {n}")
+            elif old_guides[n] != guides[n]:
+                print(f"Guide changed: {n} ({old_guides[n]} -> {guides[n]} bytes)")
     replacements = dict(r.split("=", 1) for r in a.replacement if "=" in r)
     gone = sorted(before - now)
     update_retired(Path(a.retired) if a.retired else out.with_name("retired-tools.txt"), gone, now, today, replacements)
     for name in gone:
         users = files_naming(name)
         print(f"Retired: {name}" + (f" (named in {len(users)} files: {', '.join(users[:8])}{' …' if len(users) > 8 else ''})" if users else ""))
+
+
+def read_guides(path):
+    """{guide name: size in bytes} from a saved get_guide (no arguments) response."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        fail(f"Can't read {path}: {e}")
+    items = data.get("guides") if isinstance(data, dict) else None
+    if not isinstance(items, list) or not items:
+        fail(f"{path} has no 'guides' list. Save the whole get_guide response (called with no arguments).")
+    out = {}
+    for g in items:
+        name, size = (g or {}).get("name"), (g or {}).get("size_bytes")
+        if not name or not isinstance(size, int) or "," in name or "=" in name:
+            fail(f"{path}: a guide entry has no usable name and size_bytes: {g!r}")
+        out[name] = size
+    return out
+
+
+def guides_line(path):
+    """{guide name: size} from an existing file's `# guides:` line; None when there isn't one."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for line in lines:
+        if line.startswith("# guides:"):
+            pairs = [p.split("=", 1) for p in line.split(":", 1)[1].strip().split(",") if "=" in p]
+            return {n: int(s) for n, s in pairs if s.isdigit()}
+    return None
+
+
+def published_tags(path):
+    """{tool: comma-joined tags} for the published tools in an existing file."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {}
+    return {l.split("\t")[0].strip(): l.split("\t", 1)[1].strip() for l in lines
+            if l.strip() and not l.startswith("#") and "\t" in l}
 
 
 def published_names(path):
@@ -138,7 +206,7 @@ def files_naming(name):
     found = []
     for top in SCANNED:
         for f in sorted((ROOT / top).rglob("*")):
-            if f.is_file() and f.suffix in (".md", ".py", ".json", ".txt") and f.name not in ("published-tools.txt", "retired-tools.txt", "tool-schemas.txt"):
+            if f.is_file() and f.suffix in (".md", ".py", ".json", ".txt") and f.name not in ("published-tools.txt", "retired-tools.txt"):
                 if pattern.search(f.read_text(encoding="utf-8", errors="replace")):
                     found.append(f.relative_to(ROOT).as_posix())
     return found

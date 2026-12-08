@@ -13,7 +13,7 @@
 | [`loomi-playbooks`](plugins/loomi-playbooks/) | 36 | 10 | 26 |
 | **Total** | **137** | **93** | **44** |
 
-The skills use 178 of the 185 published Loomi Connect tools (tool list checked 2026-12-07). Tools for finding tools and guides aren't counted: `get_guide`, `list_all_tools`.
+The skills use 178 of the 185 published Loomi Connect tools (tool list checked 2026-12-08). Tools for finding tools and guides aren't counted: `get_guide`, `list_all_tools`.
 Not used by any skill yet: `get_discovery_entity_performance`, `get_discovery_entity_products`, `get_discovery_entity_sources`, `get_discovery_path_analysis`, `get_discovery_rule_impact`, `list_discovery_rule_impact`, `list_discovery_saved_filters`.
 
 ## loomi-engagement
