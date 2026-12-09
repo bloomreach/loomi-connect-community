@@ -198,6 +198,8 @@ A write skill's script turns the request into a **plan file** before anything is
 - A create that the tool always saves as a draft has `live_impact: none` and needs no separate `enable` change.
 - A skill that never deletes may give `undo: []` with an `undo_note` saying how a person removes the item.
 - `verify` has no `gone` state when nothing is deleted. Any error that names the project, organisation or access, or a 401, 403 or 429, stops the run; only a not-found on the item itself is `not_in_place`.
+- A change whose payload is too large to repeat in the plan (a whole email design) may carry `payload_file` (the path of the built payload) and `payload_sha256` in place of `payload`; `after` then holds what `verify` compares, such as a hash of the email's HTML (`convert-html-email-to-bloomreach` does this).
+- The plan's top-level `ok` is `false` when any change is `blocked`, so a reader can tell at a glance that not everything can go ahead.
 
 A skill whose result another skill acts on, or that records changes for a later check, can also write to a **hand-off file**: see [hand-off-format.md](hand-off-format.md). Playbooks (`plugins/loomi-playbooks/`) chain skills through it.
 

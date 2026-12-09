@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Klaviyo HTML export -> Bloomreach Engagement (BEE template + jinja_html + scenario payload).
+"""Klaviyo HTML export -> Bloomreach Engagement (BEE template + jinja_html + scenario payload + write plan).
 
 Subcommands
   setup    --venv DIR
@@ -9,117 +9,43 @@ Subcommands
       Parse the export into DIR/model.json and print a migration report (JSON):
       tokens found, images to rehost, flow/event usage, dead links, placeholder copy,
       desktop/mobile differences, hardcoded discount codes.
-  build    --model DIR/model.json --mapping mapping.json --meta meta.json --out-dir DIR
-      Translate Klaviyo template tags to Bloomreach Jinja using mapping.json, then write
-      DIR/bee.json, DIR/email.html, DIR/payload.json (create_scenario payload) and print a
+  build    --model DIR/model.json --mapping mapping.json --meta meta.json --out-dir DIR --project-id ID --project-name NAME
+      Translate Klaviyo template tags to Bloomreach Jinja using mapping.json, then write DIR/bee.json,
+      DIR/email.html, DIR/payload.json (create_scenario payload) and DIR/plan.json (the write plan), and print a
       change log + lint result. Exit code 1 if lint finds blocking errors.
-  render-check --html DIR/email.html --context ctx.json
-      Render jinja_html locally with Jinja2 against real project data (customer properties,
-      catalog items, trigger event) to catch template errors before pushing.
+  render-check --html DIR/email.html --context ctx.json [--out FILE]
+      Render jinja_html locally (sandboxed) against real project data (customer properties, catalog items,
+      trigger event) to catch template errors before pushing; customer values are masked in the preview.
+  verify   --plan DIR/plan.json --readback N=FILE [...] [--out FILE]
+      Compare saved read-backs (import_media_file results, search_scenarios detail) with the plan.
 
 Every subcommand except setup takes --venv DIR and re-runs itself with that environment's
-Python, so beautifulsoup4 and jinja2 (render-check) never need installing into the system Python.
+Python, so beautifulsoup4 and jinja2 never need installing into the system Python. The Visual Builder
+output, plan, lint, render check and verify live in bee_emit.py, shared with convert-html-email-to-bloomreach.
 """
-import argparse, copy, html as htmllib, json, os, re, secrets, sys, uuid
+import argparse
+import json
+import os
+import re
+import sys
 
-# ----------------------------------------------------------------------------------------------
-# virtual environment: create it (setup), or re-run this script with its Python (--venv)
-# ----------------------------------------------------------------------------------------------
-def venv_python(venv):
-    return os.path.join(venv, "Scripts", "python.exe") if os.name == "nt" else os.path.join(venv, "bin", "python3")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # bee_emit.py sits next to this script
+import bee_emit  # noqa: E402  (shared with convert-html-email-to-bloomreach; keep the copies identical)
+from bee_emit import JINJA_RE, add_px, padding_of, parse_style, px  # noqa: E402
 
-def bootstrap_venv(argv):
-    if "--venv" not in argv or argv.index("--venv") + 1 >= len(argv):
-        return
-    venv = os.path.realpath(argv[argv.index("--venv") + 1])
-    skill_dir = os.path.realpath(os.path.join(os.path.dirname(__file__), ".."))
-    if os.path.commonpath([venv, skill_dir]) == skill_dir:
-        sys.exit(json.dumps({"ok": False, "error": "Put the venv in your working folder, not inside the skill's folder"}))
-    if len(argv) > 1 and argv[1] == "setup":
-        import venv as venvlib
-        try:
-            venvlib.create(venv, with_pip=True)
-        except Exception as e:
-            sys.exit(json.dumps({"ok": False, "error": f"Couldn't create the venv: {e}"}))
-        pip = os.path.join(os.path.dirname(venv_python(venv)), "pip")
-        print(json.dumps({"ok": True, "venv": venv, "next": f"{pip} install beautifulsoup4 jinja2"}))
-        sys.exit(0)
-    if os.path.realpath(sys.prefix) != venv:
-        py = venv_python(venv)
-        if not os.path.exists(py):
-            sys.exit(json.dumps({"ok": False, "error": f"No venv at {venv}; run setup --venv {venv} first"}))
-        os.execv(py, [py, os.path.realpath(__file__)] + argv[1:])
-
-bootstrap_venv(sys.argv)
+if __name__ == "__main__":
+    bee_emit.bootstrap_venv(sys.argv, __file__)
 
 try:
-    from bs4 import BeautifulSoup, NavigableString, Comment
+    from bs4 import BeautifulSoup
 except ImportError:
-    if "-h" in sys.argv or "--help" in sys.argv:  # help needs no packages
-        BeautifulSoup = NavigableString = Comment = None
+    if "-h" in sys.argv or "--help" in sys.argv or __name__ != "__main__":  # help (and importing for tests) needs no packages
+        BeautifulSoup = None
     else:
         sys.exit(json.dumps({"ok": False, "error": "beautifulsoup4 isn't installed: run setup --venv <work>/.venv, install with its pip, then pass --venv"}))
 
-# ----------------------------------------------------------------------------------------------
-# helpers
-# ----------------------------------------------------------------------------------------------
-def uid():
-    return str(uuid.uuid4())
-
-def parse_style(s):
-    out = {}
-    for part in (s or "").split(";"):
-        if ":" in part:
-            k, v = part.split(":", 1)
-            k, v = k.strip().lower(), v.strip().replace('"', "'")
-            if k and v:
-                out.pop(k, None)
-                out[k] = re.sub(r"'(serif|sans-serif|monospace|cursive)'", r"\1", v)
-    return out
-
-def style_str(d):
-    return ";".join(f"{k}:{v}" for k, v in d.items() if v not in (None, ""))
-
-def px(v, default="0px"):
-    if v is None or v == "":
-        return default
-    v = str(v).strip()
-    if re.fullmatch(r"-?\d+(\.\d+)?", v):
-        return f"{v}px"
-    return v
-
-def first(d, *keys, default=None):
-    for k in keys:
-        if d.get(k):
-            return d[k]
-    return default
-
-def padding_of(st):
-    """Expand padding shorthand + longhands into a 4-side dict."""
-    p = {"top": "0px", "right": "0px", "bottom": "0px", "left": "0px"}
-    # apply declarations in source order: a later shorthand overrides an earlier longhand (CSS cascade)
-    for k, v in st.items():
-        v = v.replace("!important", "").strip()
-        if k == "padding":
-            parts = v.split()
-            if len(parts) == 1: parts *= 4
-            elif len(parts) == 2: parts = [parts[0], parts[1], parts[0], parts[1]]
-            elif len(parts) == 3: parts = [parts[0], parts[1], parts[2], parts[1]]
-            for side, val in zip(("top", "right", "bottom", "left"), parts[:4]):
-                p[side] = px(val)
-        elif k.startswith("padding-") and k[8:] in p:
-            p[k[8:]] = px(v)
-    return p
-
-def add_px(a, b):
-    def n(x):
-        m = re.match(r"-?\d+(\.\d+)?", str(x) or "0")
-        return float(m.group(0)) if m else 0.0
-    t = n(a) + n(b)
-    return f"{int(t) if t.is_integer() else t}px"
-
-JINJA_RE = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S)
-CONTROL_RE = re.compile(r"\{%\s*(for|if|catalog|with|ifequal|ifnotequal)\b")
+# Klaviyo's image hosting (matched against the hostname): images there are rehosted.
+KLAVIYO_CDN = re.compile(r"(?:^|\.)(?:klaviyo\.com|d3k81ch9hvuctc\.cloudfront\.net)$", re.I)
 
 # ----------------------------------------------------------------------------------------------
 # ANALYZE: Klaviyo export -> block model
@@ -284,9 +210,21 @@ def section_background(row):
     return "transparent"
 
 def analyze(path, out_dir):
-    raw = open(path, encoding="utf-8").read()
+    try:
+        with open(path, encoding="utf-8") as fh:
+            raw = fh.read()
+    except (OSError, UnicodeDecodeError) as e:
+        sys.exit(json.dumps({"ok": False, "error": f"{path}: can't read it ({e})"}))
     soup = BeautifulSoup(raw, "html.parser")
     warnings = []
+    # Hidden elements (and font-size:0 text) would show in the Visual Builder: drop them. Then compare the tags left
+    # with the export's plain text, occurrence by occurrence: a tag hidden as entities or percent-encoding, or formed
+    # by removing hidden content from between its characters, wasn't visible in the export, and the build refuses it.
+    # Klaviyo's <style> rules aren't inlined, so first mark what they hide (.x{display:none}, !important included)
+    bee_emit.apply_hiding_rules(soup)
+    hidden_dropped = bee_emit.drop_hidden(soup.body or soup)
+    soup.smooth()
+    encoded = bee_emit.hidden_tags(raw, soup)
     rules = head_rules(soup)
     body = soup.body
     bst = parse_style(body.get("style") if body else "")
@@ -313,12 +251,11 @@ def analyze(path, out_dir):
     # klaviyo branding / pixels are outside kl-rows and are dropped by construction
     fonts = sorted(set(re.findall(r"font-family:\s*['\"]?([A-Za-z][\w ]+?)['\"]?[,;]", raw)))
     model = {"source": path, "width": width, "body_background": body_bg, "link_color": link_color,
-             "head_rules": rules, "rows": rows,
+             "head_rules": rules, "rows": rows, "encoded_tags": encoded,
+             "plain_tags": sorted(bee_emit.plain_tags(raw)),
              "default_font": rules.get("h1", {}).get("font-family", "Arial, sans-serif")}
-    import os
     os.makedirs(out_dir, exist_ok=True)
-    with open(f"{out_dir}/model.json", "w", encoding="utf-8") as fh:
-        json.dump(model, fh, indent=1)
+    bee_emit.write_text(os.path.join(out_dir, "model.json"), json.dumps(model, indent=1))
 
     # ---------------- report
     text_all = raw
@@ -356,9 +293,14 @@ def analyze(path, out_dir):
         "hardcoded_codes": codes,
         "placeholder_copy": bool(re.search(r"lorem ipsum|\bHEADLINE\b|ADD YOUR CTA|Product Title", plain, re.I)),
         "desktop_mobile_differences": vis_diff,
-        "warnings": sorted(set(warnings)),
+        "template_tags_hidden_by_encoding": encoded,
+        "hidden_elements_dropped": hidden_dropped,
+        "personal_data_from_sent_copy": bee_emit.personal_data(str(soup.body or soup)),
+        "warnings": sorted(set(warnings + ([f"{len(encoded)} template tag(s) were hidden in the export as HTML or URL "
+                                            "encoding; the build refuses them until they're removed from the export"]
+                                           if encoded else []))),
     }
-    print(json.dumps(report, indent=1))
+    bee_emit.say(json.dumps(report, indent=1, ensure_ascii=False))
 
 # ----------------------------------------------------------------------------------------------
 # TRANSLATE: Klaviyo template language -> Bloomreach Jinja
@@ -369,11 +311,14 @@ DEFAULT_FALLBACKS = {"first_name": "friend"}
 
 
 class Translator:
-    def __init__(self, mapping):
+    def __init__(self, mapping, plain=None):
         self.m = mapping
+        # tags that were in the export as plain text; block text may only bring in those (None: not checked)
+        self.plain = set(plain) if plain is not None else None
         self.log = {}
         self.errors = []
         self.warnings = []
+        self.emitted = set()  # every template tag this Translator wrote; the build refuses any other
 
     def note(self, rule, n=1):
         if n:
@@ -418,9 +363,18 @@ class Translator:
         quoted = "'" + str(fb).replace("\\", "\\\\").replace("'", "\\'") + "'"
         return "{{ %s | default(%s, true)%s }}" % (expr, quoted, " " + rest if rest else "")
 
-    def translate(self, html, context="text"):
+    def translate_meta(self, text):
+        """Subject and preheader from meta.json: same rules as block text."""
+        return self.translate(text or "", from_export=False)
+
+    def translate(self, html, context="text", from_export=True):
         m = self.m
         h = html
+        if from_export and self.plain is not None:
+            for t in JINJA_RE.findall(h):
+                if bee_emit.tag_key(t) not in self.plain:
+                    self.errors.append(f"Template tag that isn't in the export as plain text: {t[:80]!r}. It was hidden "
+                                       "(encoded, or split around hidden content); remove it from the export and analyze again")
 
         # profile properties
         def rp_lookup(mo):
@@ -547,528 +501,34 @@ class Translator:
             scope = h if msg.startswith(("Untranslated Klaviyo tag", "Invalid voucher")) else " ".join(re.findall(r"\{\{.*?\}\}|\{%.*?%\}", h, re.S))
             for hit in re.finditer(bad, scope):
                 self.errors.append(f"{msg}: {scope[max(0, hit.start()-20):hit.end()+40]!r}")
+        self.emitted |= set(JINJA_RE.findall(h))
         return h
 
 # ----------------------------------------------------------------------------------------------
-# BUILD: model -> BEE template + jinja_html
-# ----------------------------------------------------------------------------------------------
-def mce(html):
-    """Mirror every style="X" with data-mce-style="X" (the Visual Builder rejects a save without it)."""
-    soup = BeautifulSoup(html, "html.parser")
-    for el in soup.find_all(True):
-        if el.has_attr("style"):
-            el["data-mce-style"] = el["style"]
-        elif el.has_attr("data-mce-style"):
-            del el["data-mce-style"]
-    return str(soup)
-
-def inline_head_rules(html, rules):
-    """Push head-level h1-h6/p rules onto the elements (BEE drops <head> CSS)."""
-    soup = BeautifulSoup(html, "html.parser")
-    for el in soup.find_all(re.compile(r"^(h[1-6]|p)$")):
-        base = dict(rules.get(el.name, {}))
-        if el.name == "p":
-            base = {k: v for k, v in base.items() if k in ("margin", "margin-top", "margin-bottom", "padding-bottom", "line-height")}
-        merged = {**base, **parse_style(el.get("style"))}
-        merged.pop("margin-left", None); merged.pop("margin-right", None)
-        if merged:
-            el["style"] = style_str(merged)
-    for a in soup.find_all("a"):
-        st = parse_style(a.get("style"))
-        if "color" not in st and rules.get("a", {}).get("color"):
-            st["color"] = rules["a"]["color"]
-            a["style"] = style_str(st)
-    return str(soup)
-
-TYPO = ("font-family", "font-size", "font-weight", "font-style", "color", "letter-spacing", "text-transform", "line-height")
-BLOCK_TAGS = ("p", "div", "table", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6")
-
-def pct_lh(v):
-    """Unitless line-height -> percent (the Visual Builder converts it anyway)."""
-    v = str(v or "").strip()
-    return f"{float(v) * 100:g}%" if re.fullmatch(r"\d+(\.\d+)?", v) else v
-
-def normalize_text(html, rules):
-    """Make Klaviyo text HTML survive TinyMCE: inline head CSS, hoist a single wrapping span's
-    typography onto its block (the editor strips fonts it doesn't know from spans), and turn
-    top-level <div>s into <p>s (TinyMCE wraps loose divs in <p>, adding blank lines)."""
-    soup = BeautifulSoup(inline_head_rules(html, rules), "html.parser")
-    for el in soup.find_all(re.compile(r"^(h[1-6]|p)$")):
-        kids = [c for c in el.contents if not (isinstance(c, NavigableString) and not c.strip())]
-        if len(kids) == 1 and getattr(kids[0], "name", None) == "span":
-            sp = kids[0]
-            sst = parse_style(sp.get("style"))
-            est = parse_style(el.get("style"))
-            moved = {k: v for k, v in sst.items() if k in TYPO}
-            if moved:
-                est.update(moved)
-                el["style"] = style_str(est)
-                rest = {k: v for k, v in sst.items() if k not in TYPO}
-                if rest:
-                    sp["style"] = style_str(rest)
-                else:
-                    sp.unwrap()
-    for el in list(soup.find_all("div", recursive=False)):
-        if not el.find(BLOCK_TAGS):
-            el.name = "p"
-            st = parse_style(el.get("style")); st.setdefault("margin", "0")
-            el["style"] = style_str(st)
-    return str(soup)
-
-def single_heading(html):
-    """Return the heading tag if the text block is exactly one <h1>-<h6>, else None."""
-    soup = BeautifulSoup(html, "html.parser")
-    kids = [c for c in soup.contents if not (isinstance(c, NavigableString) and not c.strip())]
-    if len(kids) == 1 and getattr(kids[0], "name", "") and re.fullmatch(r"h[1-6]", kids[0].name):
-        return kids[0]
-    return None
-
-GOOGLE_FONTS = {"Poppins", "Montserrat", "Lato", "Open Sans", "Roboto", "Raleway", "Oswald", "Playfair Display",
-                "Merriweather", "Nunito", "Nunito Sans", "Inter", "Work Sans", "DM Sans", "Source Sans Pro", "Ubuntu",
-                "Bitter", "Cabin", "Karla", "Rubik", "Mulish", "Josefin Sans", "Libre Baskerville", "Lora",
-                "PT Sans", "PT Serif", "Noto Sans", "Noto Serif", "Quicksand", "Barlow", "Manrope", "Archivo",
-                "Cormorant Garamond", "EB Garamond", "Space Grotesk", "Outfit", "Jost", "Figtree", "Plus Jakarta Sans"}
-
-def web_fonts(text):
-    """BEE webFonts entries (+ <link> hrefs) for Google fonts actually used, so the editor keeps them."""
-    names = []
-    for stack in re.findall(r"font-family\W{1,4}([^;\"}]+)", text):
-        first = stack.split(",")[0].strip().strip("'\\\" ")
-        if first in GOOGLE_FONTS and first not in names:
-            names.append(first)
-    entries = [{"fontFamily": f"'{n}', sans-serif", "name": n,
-                "url": f"https://fonts.googleapis.com/css?family={n.replace(' ', '+')}:300,400,500,600,700,800,900"} for n in names]
-    return entries
-
-def css_px(v, default=0.0):
-    m = re.match(r"(-?\d+(?:\.\d+)?)", str(v or ""))
-    return float(m.group(1)) if m else default
-
-def static_href(h):
-    """BEE gets static hrefs/srcs; live tokens only in jinja_html."""
-    return "#" if (not h or "{{" in h or "{%" in h) else h
-
-def row_type(cols):
-    n = len(cols)
-    grids = [max(1, round(c["pct"] * 12 / 100)) for c in cols]
-    if sum(grids) != 12:
-        grids[-1] += 12 - sum(grids)
-    if n == 1: return "one-column-empty", [12]
-    if n == 2:
-        if grids == [4, 8]: return "two-columns-4-8-empty", grids
-        if grids == [8, 4]: return "two-columns-8-4-empty", grids
-        return "two-columns-6-6-empty", [6, 6]
-    if n == 3: return "three-columns-empty", [4, 4, 4]
-    if n == 4: return "four-columns-empty", [3, 3, 3, 3]
-    return "one-column-empty", [12]
-
-PERC = {1: 100, 2: 94, 3: 96, 4: 94}
-
-def bee_module(b, ctx):
-    pad = {f"padding-{k}": v for k, v in b["padding"].items()}
-    hide = {"hideContentOnMobile": b["visibility"] == "desktop" and ctx["keep_mobile"]}
-    t = b["type"]
-    if t == "image":
-        w = b["width"]
-        dims = ctx["dims"](b.get("src"))
-        nat_w, nat_h = (f"{dims[0]}px", f"{dims[1]}px") if dims else (w, "auto")
-        col_px = ctx["col_px"]
-        perc = PERC.get(ctx["ncols"], 100)
-        if css_px(w) and col_px and css_px(w) < col_px * 0.9:
-            perc = max(1, round(css_px(w) / col_px * 100))
-        return {"type": "mailup-bee-newsletter-modules-image", "locked": False, "uuid": uid(), "align": "left",
-                "descriptor": {"computedStyle": {"class": "center fixedwidth", "width": w, **hide},
-                               "image": {"alt": b.get("alt", ""), "href": static_href(b.get("href")), "src": ctx["img"](b.get("src")),
-                                         "target": "_blank", "width": nat_w, "height": nat_h, "prefix": "",
-                                         "percWidth": perc},
-                               "style": {**pad, "width": "100%", "text-align": b.get("align", "center")}}}
-    if t in ("text", "nav", "html"):
-        if t == "nav":
-            sep = '<span style="display:inline-block;width:24px" data-mce-style="display:inline-block;width:24px">&nbsp;</span>'
-            parts = []
-            for l in b["links"]:
-                st = {k: v for k, v in l["style"].items() if k in ("color", "font-family", "font-size", "font-weight", "letter-spacing", "text-transform")}
-                st["text-decoration"] = "none"
-                parts.append(f'<a href="{attr(static_href(l["href"]))}" style="{style_str(st)}">{l["text"]}</a>')
-            inner = f'<p style="text-align:center;margin:0">{sep.join(parts)}</p>'
-            wst = {"font-family": ctx["font"], "line-height": "1.3", "text-align": "center"}
-        else:
-            inner = b["bee_html"] if t == "html" else normalize_text(b["bee_html"], ctx["rules"])
-            wst = {k: v for k, v in b.get("wrapper_style", {}).items() if k in ("font-family", "font-size", "font-style", "font-weight", "letter-spacing", "line-height", "text-align", "color")}
-            if "line-height" in wst: wst["line-height"] = pct_lh(wst["line-height"])
-            h = single_heading(inner) if t == "text" else None
-            if h is not None:
-                hst = {**{k: v for k, v in wst.items() if k in TYPO or k == "text-align"}, **parse_style(h.get("style"))}
-                return {"type": "mailup-bee-newsletter-modules-heading", "locked": False, "uuid": uid(),
-                        "descriptor": {"computedStyle": {"hideContentOnDesktop": False, "hideContentOnMobile": hide["hideContentOnMobile"]},
-                                       "heading": {"title": h.name,
-                                                   "text": mce(f'<span class="tinyMce-placeholder">{h.decode_contents().strip()}</span>'),
-                                                   "style": {"color": hst.get("color", "#000000"), "direction": "ltr",
-                                                             "font-family": hst.get("font-family", ctx["font"]),
-                                                             "font-size": hst.get("font-size", "24px"), "font-weight": hst.get("font-weight", "400"),
-                                                             "letter-spacing": px(hst.get("letter-spacing", "0px")),
-                                                             "line-height": pct_lh(hst.get("line-height", "120%")),
-                                                             "link-color": ctx["link_color"], "text-align": hst.get("text-align", "left"),
-                                                             **({"text-transform": hst["text-transform"]} if hst.get("text-transform") else {}),
-                                                             **({"font-style": hst["font-style"]} if hst.get("font-style") else {})}},
-                                       "style": {**pad, "text-align": hst.get("text-align", "left"), "width": "100%"}}}
-        if t == "html":
-            return {"type": "mailup-bee-newsletter-modules-html", "locked": False, "uuid": uid(),
-                    "descriptor": {"computedStyle": {"hideContentOnMobile": hide["hideContentOnMobile"]},
-                                   "html": {"html": inner}, "style": pad}}
-        html = mce(f'<div class="txtTinyMce-wrapper" style="{style_str(wst)}">{inner}</div>')
-        return {"type": "mailup-bee-newsletter-modules-text", "locked": False, "uuid": uid(), "align": "left",
-                "descriptor": {"computedStyle": hide, "style": pad,
-                               "text": {"computedStyle": {"linkColor": ctx["link_color"]}, "html": html,
-                                        "style": {"color": wst.get("color", "#000000"), "font-family": wst.get("font-family", ctx["font"]),
-                                                  "font-weight": wst.get("font-weight", "400"), "line-height": pct_lh(wst.get("line-height", "150%"))}}}}
-    if t == "button":
-        ip = b["inner_padding"]
-        label = mce(f'<div class="txtTinyMce-wrapper" style=""><p style="word-break:break-word;margin:0"><span class="tinyMce-placeholder" style="">{b["label"]}</span></p></div>')
-        fs = css_px(b["font_size"], 16)
-        height = round(fs * 1.2 + css_px(ip["top"]) + css_px(ip["bottom"]))
-        width = max(60, round(len(b["label"]) * fs * 0.6 + css_px(ip["left"]) + css_px(ip["right"])))
-        return {"type": "mailup-bee-newsletter-modules-button", "locked": False, "uuid": uid(), "align": "left",
-                "descriptor": {"button": {"label": label,
-                                          "style": {"background-color": b["bg"], "border-bottom": b.get("border_bottom") or "0px solid transparent",
-                                                    "border-left": "0px solid transparent", "border-radius": b["radius"], "border-right": "0px solid transparent",
-                                                    "border-top": "0px solid transparent", "color": b["color"], "direction": "ltr",
-                                                    "font-family": b["font_family"], "font-size": b["font_size"], "font-weight": b["font_weight"],
-                                                    "letter-spacing": b["letter_spacing"], "line-height": "120%",
-                                                    "padding-bottom": ip["bottom"], "padding-left": ip["left"], "padding-right": ip["right"], "padding-top": ip["top"],
-                                                    "text-align": "center", "width": "auto"},
-                                          "target": "_self"},
-                               "computedStyle": {"width": width, "widthType": "px", "height": height},
-                               "href": {"name": static_href(b["href"]), "target": "_blank", "type": "web"},
-                               "style": {**pad, "text-align": b.get("align", "center")}}}
-    if t == "divider":
-        return {"type": "mailup-bee-newsletter-modules-divider", "locked": False, "uuid": uid(),
-                "descriptor": {"computedStyle": {"align": "center", "hideContentOnMobile": hide["hideContentOnMobile"]},
-                               "divider": {"style": {"border-top": b["border"], "width": b["width"]}}, "style": pad}}
-    if t == "spacer":
-        return {"type": "mailup-bee-newsletter-modules-spacer", "locked": False, "uuid": uid(),
-                "descriptor": {"computedStyle": {"hideContentOnMobile": hide["hideContentOnMobile"]}, "spacer": {"style": {"height": b["height"]}}}}
-    if t == "social":
-        icons = [{"id": uid(), "name": i["name"], "type": "follow", "text": "",
-                  "image": {"alt": i["name"], "href": static_href(i["href"]), "prefix": "", "src": ctx["img"](i["src"]),
-                            "target": "_self", "title": i["name"]}} for i in b["icons"]]
-        iw = int(re.sub(r"\D", "", b["icons"][0]["width"]) or 32)
-        return {"type": "mailup-bee-newsletter-modules-social", "locked": False, "uuid": uid(), "align": "left",
-                "descriptor": {"computedStyle": {"height": iw, "hideContentOnMobile": False, "iconsDefaultWidth": iw,
-                                                 "padding": "0 5px 0 5px", "width": len(icons) * (iw + 10)},
-                               "iconsList": {"icons": icons}, "style": {**pad, "text-align": "center"}}}
-    raise ValueError(t)
-
-JINJA_RE = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S)
-
-def attr(v, ctx=None, what=None):
-    """Escape a value for a double-quoted HTML attribute, leaving Jinja tags as they are.
-
-    With ctx and what, also warn when Jinja appears where none is expected (alt, src)."""
-    v = str(v or "")
-    if what and ctx and JINJA_RE.search(v):
-        ctx["warn"](f"Template tags inside an image {what} attribute ({v[:60]!r}); check it renders as intended")
-    out, last = [], 0
-    for mo in JINJA_RE.finditer(v):
-        out.append(htmllib.escape(v[last:mo.start()], quote=True)); out.append(mo.group(0)); last = mo.end()
-    out.append(htmllib.escape(v[last:], quote=True))
-    return "".join(out)
-
-def html_module(b, ctx):
-    """Compact email-safe HTML for one block (jinja_html side)."""
-    p = b["padding"]
-    pad = f"padding:{p['top']} {p['right']} {p['bottom']} {p['left']}"
-    t = b["type"]
-    if t == "image":
-        img = f'<img src="{attr(ctx["img_live"](b.get("src")), ctx, "src")}" alt="{attr(b.get("alt"), ctx, "alt")}" width="{re.sub(r"[^0-9]","",b["width"]) or 600}" style="display:block;width:100%;max-width:{b["width"]};height:auto;border:0;margin:0 auto">'
-        if b.get("href"): img = f'<a href="{attr(b["live_href"])}" target="_blank">{img}</a>'
-        return f'<div style="{pad};text-align:{b.get("align","center")}">{img}</div>'
-    if t == "nav":
-        links = "&nbsp;&nbsp;&nbsp;&nbsp;".join(
-            f'<a href="{attr(l["live_href"] or "#")}" style="{style_str({k: v for k, v in l["style"].items() if k in ("color","font-family","font-size","font-weight","letter-spacing","text-transform")})};text-decoration:none">{l["text"]}</a>'
-            for l in b["links"])
-        return f'<div style="{pad};text-align:center;font-family:{ctx["font"]}">{links}</div>'
-    if t in ("text", "html"):
-        wst = style_str({k: v for k, v in b.get("wrapper_style", {}).items() if k in ("font-family","font-size","font-style","font-weight","letter-spacing","line-height","text-align","color")})
-        body = b["live_html"] if t == "html" else normalize_text(b["live_html"], ctx["rules"])
-        return f'<div style="{pad};{wst}">{body}</div>'
-    if t == "button":
-        ip = b["inner_padding"]
-        bb = f";border-bottom:{b['border_bottom']}" if b.get("border_bottom") else ""
-        st = (f"display:inline-block;background:{b['bg']};color:{b['color']};font-family:{b['font_family']};font-size:{b['font_size']};"
-              f"font-weight:{b['font_weight']};letter-spacing:{b['letter_spacing']};line-height:120%;text-decoration:none;"
-              f"padding:{ip['top']} {ip['right']} {ip['bottom']} {ip['left']};border-radius:{b['radius']}{bb}")
-        return f'<div style="{pad};text-align:{b.get("align","center")}"><a href="{attr(b["live_href"] or "#")}" target="_blank" style="{st}">{b["label"]}</a></div>'
-    if t == "divider":
-        return f'<div style="{pad}"><div style="border-top:{b["border"]};width:{b["width"]};margin:0 auto;font-size:1px;line-height:1px">&nbsp;</div></div>'
-    if t == "spacer":
-        return f'<div style="height:{b["height"]};line-height:{b["height"]};font-size:1px">&nbsp;</div>'
-    if t == "social":
-        icons = "".join(f'<a href="{attr(i["live_href"] or "#")}" target="_blank" style="display:inline-block;margin:0 5px"><img src="{attr(ctx["img_live"](i["src"]), ctx, "src")}" alt="{attr(i["name"], ctx, "alt")}" width="{re.sub(r"[^0-9]","",i["width"]) or 32}" style="display:block;border:0"></a>' for i in b["icons"])
-        return f'<div style="{pad};text-align:center">{icons}</div>'
-    return ""
-
 def build(args):
-    def load(p):
-        with open(p, encoding="utf-8") as fh:
-            return json.load(fh)
-    model, mapping, meta = load(args.model), load(args.mapping), load(args.meta)
-    tr = Translator(mapping)
-    keep_mobile = bool(mapping.get("keep_mobile_variants"))
-    image_map = mapping.get("image_map", {})
-    placeholder = mapping.get("placeholder_image", "https://placehold.co/600x300/png?text=Image")
-    missing_imgs = sum(1 for r in model["rows"] for c in r["columns"] for b in c["blocks"]
-                       if b["type"] == "image" and not b.get("src") and (b["visibility"] != "mobile" or keep_mobile))
-    def img(src):
-        if not src: return placeholder
-        v = image_map.get(src, src)
-        return v["url"] if isinstance(v, dict) else v
-    def dims(src):
-        v = image_map.get(src) if src else None
-        if isinstance(v, dict) and v.get("width") and v.get("height"):
-            return int(v["width"]), int(v["height"])
-        return None
-    ctx = {"keep_mobile": keep_mobile, "font": model["default_font"], "link_color": model["link_color"],
-           "rules": model["head_rules"], "img": img, "img_live": img, "dims": dims, "warn": tr.warnings.append}
+    model, mapping, meta = bee_emit.read_json(args.model), bee_emit.read_json(args.mapping), bee_emit.read_json(args.meta)
+    bee_emit.build(args, model, mapping, meta, Translator(mapping, model.get("plain_tags")), esp_cdn=KLAVIYO_CDN)
 
-    rows_bee, rows_html = [], []
-    dropped_mobile = 0
-    for ri, row in enumerate(model["rows"]):
-        rtype, grids = row_type(row["columns"])
-        ctx["ncols"] = len(row["columns"])
-        bee_cols, html_cols = [], []
-        for ci, col in enumerate(row["columns"]):
-            ctx["col_px"] = model["width"] * col["pct"] / 100
-            mods, hmods = [], []
-            # A column background is only safe when every block in the column shares it. Otherwise one
-            # block's background (e.g. a coloured banner) would paint the whole column.
-            shown = [x for x in col["blocks"] if not (x["visibility"] == "mobile" and not keep_mobile)]
-            bgs = {(x.get("background") or "transparent") for x in shown}
-            col_bg = next(iter(bgs)) if len(bgs) == 1 and "transparent" not in bgs else None
-            for b in col["blocks"]:
-                if b["visibility"] == "mobile" and not keep_mobile:
-                    dropped_mobile += 1; continue
-                b = copy.deepcopy(b)
-                own_bg = b.get("background") if b.get("background") not in (None, "", "transparent") else None
-                # translate
-                if b["type"] in ("text", "html"):
-                    live = tr.translate(b["html"])
-                    b["live_html"] = live
-                    if CONTROL_RE.search(live):
-                        b["type"] = "html"  # control flow -> custom HTML module (same Jinja on both sides)
-                        tr.note("block with Jinja control flow -> custom HTML module")
-                    b["bee_html"] = live
-                if b["type"] == "button":
-                    b["label"] = tr.translate(b["label"])
-                for key in ("href",):
-                    if key in b:
-                        b["live_href"] = tr.translate(b[key]) if b[key] else ""
-                for l in b.get("links", []) + b.get("icons", []):
-                    l["live_href"] = tr.translate(l["href"]) if l.get("href") else ""
-                if b["type"] == "image" and b.get("href"):
-                    b["live_href"] = tr.translate(b["href"])
-                if own_bg and not col_bg and own_bg.lower() not in (b.get("live_html") or b.get("bee_html") or "").lower():
-                    tr.warnings.append(f"A {b['type']} block has background {own_bg} that couldn't be kept (other blocks in its column "
-                                       "have none); add it in the Visual Builder if needed")
-                mods.append(bee_module(b, ctx))
-                hmods.append(html_module(b, ctx))
-            bee_cols.append({"grid-columns": grids[ci], "modules": mods,
-                             "style": {"background-color": col_bg or "transparent", "border-bottom": "0px solid transparent",
-                                       "border-left": "0px solid transparent", "border-right": "0px solid transparent",
-                                       "border-top": "0px solid transparent", "padding-bottom": "0px", "padding-left": "0px",
-                                       "padding-right": "0px", "padding-top": "0px"}, "uuid": uid()})
-            html_cols.append(f'<td class="col" width="{col["pct"]:.2f}%" valign="top" style="width:{col["pct"]:.2f}%;vertical-align:top{";background:" + col_bg if col_bg else ""}">{"".join(hmods)}</td>')
-        if not any(c["modules"] for c in bee_cols):
-            continue
-        name = "Row %d" % (len(rows_bee) + 1)
-        first_text = next((BeautifulSoup(b.get("html", b.get("label", "")), "html.parser").get_text(" ", strip=True)
-                           for c in row["columns"] for b in c["blocks"] if b.get("html") or b.get("label")), "")
-        first_text = re.sub(r"\{[{%].*?[}%]\}", "", first_text).strip()
-        if first_text: name += " – " + first_text[:40]
-        rows_bee.append({"columns": bee_cols,
-                         "container": {"style": {"background-color": "transparent", "background-image": "none", "background-position": "top left", "background-repeat": "no-repeat"}},
-                         "content": {"computedStyle": {"hideContentOnDesktop": False, "hideContentOnMobile": False, "rowColStackOnMobile": True,
-                                                       "rowReverseColStackOnMobile": False, "verticalAlign": "top"},
-                                     "style": {"background-color": row["background"], "background-image": "none", "background-position": "top left",
-                                               "background-repeat": "no-repeat", "color": "#000000", "width": f"{model['width']}px"}},
-                         "empty": False, "locked": False,
-                         "metadata": {"_id": uid(), "name": name, "tags": [], "bee_assets_migrated": True, "initiative_id": None,
-                                      "is_global_object": False, "parentInitiativeId": None},
-                         "synced": False, "type": rtype, "uuid": uid()})
-        rows_html.append(f'<tr><td style="background:{row["background"]}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>{"".join(html_cols)}</tr></table></td></tr>')
 
-    outer = model["head_rules"].get("_outer", {})
-    otop, obot = px(outer.get("padding-top", "0px")), px(outer.get("padding-bottom", "0px"))
-    def spacer_row(h, label):
-        return {"columns": [{"grid-columns": 12, "modules": [{"type": "mailup-bee-newsletter-modules-spacer", "locked": False, "uuid": uid(),
-                    "descriptor": {"computedStyle": {"hideContentOnMobile": False}, "spacer": {"style": {"height": h}}}}],
-                    "style": {"background-color": "transparent", "border-bottom": "0px solid transparent", "border-left": "0px solid transparent",
-                              "border-right": "0px solid transparent", "border-top": "0px solid transparent", "padding-bottom": "0px",
-                              "padding-left": "0px", "padding-right": "0px", "padding-top": "0px"}, "uuid": uid()}],
-                "container": {"style": {"background-color": "transparent", "background-image": "none", "background-position": "top left", "background-repeat": "no-repeat"}},
-                "content": {"computedStyle": {"hideContentOnDesktop": False, "hideContentOnMobile": False, "rowColStackOnMobile": True,
-                                              "rowReverseColStackOnMobile": False, "verticalAlign": "top"},
-                            "style": {"background-color": "transparent", "background-image": "none", "background-position": "top left",
-                                      "background-repeat": "no-repeat", "color": "#000000", "width": f"{model['width']}px"}},
-                "empty": False, "locked": False,
-                "metadata": {"_id": uid(), "name": label, "tags": [], "bee_assets_migrated": True, "initiative_id": None,
-                             "is_global_object": False, "parentInitiativeId": None},
-                "synced": False, "type": "one-column-empty", "uuid": uid()}
-    spacer_tr = lambda h: f'<tr><td style="height:{h};line-height:{h};font-size:1px">&nbsp;</td></tr>'
-    if css_px(otop) > 0:
-        rows_bee.insert(0, spacer_row(otop, "Top spacing")); rows_html.insert(0, spacer_tr(otop))
-    if css_px(obot) > 0:
-        rows_bee.append(spacer_row(obot, "Bottom spacing")); rows_html.append(spacer_tr(obot))
-    subject = tr.translate(meta["subject"])
-    bee = {"page": {"body": {"container": {"style": {"background-color": model["body_background"]}},
-                             "content": {"computedStyle": {"linkColor": model["link_color"], "messageBackgroundColor": "transparent",
-                                                          "messageWidth": f"{model['width']}px"},
-                                         "style": {"color": "#000000", "font-family": model["default_font"]}},
-                             "type": "mailup-bee-page-properties", "webFonts": []},
-                    "description": subject, "rows": rows_bee,
-                    "template": {"name": "template-base", "type": "basic", "version": "2.0.0"}, "title": meta.get("node_name", "Email")},
-           "comments": {}}
-    W = model["width"]
-    pre = tr.translate(meta.get("preheader") or "")
-    pre_html = f'<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">{pre}</div>' if pre else ""
-    wf = web_fonts(json.dumps(bee) + "".join(rows_html))
-    bee["page"]["body"]["webFonts"] = wf
-    links = "".join(f'<link href="{f["url"]}" rel="stylesheet" type="text/css">' for f in wf)
-    email_html = ("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" + links +
-                  f"<title>{subject}</title><style>body{{margin:0;padding:0}}table{{border-collapse:collapse}}img{{border:0;line-height:100%;outline:none;text-decoration:none}}"
-                  f"p{{margin:0}}@media only screen and (max-width:{W+20}px){{.wrap{{width:100%!important}}.col{{display:block!important;width:100%!important}}}}</style></head>"
-                  f"<body style=\"margin:0;background:{model['body_background']}\">{pre_html}"
-                  f"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background:{model['body_background']}\"><tr><td align=\"center\">"
-                  f"<table role=\"presentation\" class=\"wrap\" width=\"{W}\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:{W}px;max-width:{W}px\">"
-                  + "".join(rows_html) + "</table></td></tr></table></body></html>")
-    email_html = re.sub(r">\s+<", "><", email_html)
-    email_html = re.sub(r'\sdata-mce-style="[^"]*"', "", email_html)  # BEE-only attribute
-
-    # ---- lint
-    unsub = mapping.get("unsubscribe_token", "{{ consent.page }}")
-    if unsub not in email_html:
-        tr.errors.append(f"No unsubscribe link ({unsub}) in the email — add one before sending")
-    if missing_imgs:
-        tr.warnings.append(f"{missing_imgs} image(s) had no source; a placeholder image was used — get the real images from the client")
-    leftover_cdn = sorted(set(re.findall(r'https://(?:d3k81ch9hvuctc\.cloudfront\.net|[\w.-]*klaviyo[\w.-]*)/[^"\')\s]+', email_html)))
-    if leftover_cdn:
-        tr.warnings.append(f"{len(leftover_cdn)} image(s) still on Klaviyo's CDN — rehost with import_media_file and add to mapping.image_map")
-    if dropped_mobile:
-        tr.note(f"dropped {dropped_mobile} mobile-only duplicate block(s) (desktop version kept for all screens)")
-    if "#TODO" in email_html or 'href="#"' in email_html:
-        tr.warnings.append("Some links are empty ('#') because the Klaviyo source had none — add URLs before sending")
-
-    # ---- scenario payload
-    data = {"beefree_template": json.dumps(bee, separators=(",", ":"), ensure_ascii=False), "jinja_html": email_html,
-            "subject": subject, "preheader": pre or None,
-            "sender_name": meta["sender_name"], "sender_email": meta["sender_email"], "reply_to": None,
-            "file_ids": [], "translations": {}}
-    if meta.get("provider"): data["provider"] = meta["provider"]
-    node = {"id": 1, "type": "send-email-action", "name": meta["node_name"], "x": 300, "y": 0,
-            "bee_free_html_output": "compact", "cached_email_hash": secrets.token_hex(32), "communication_type": "",
-            "concurrency_limit": None, "consent_category": meta["consent_category"], "consent_category_tracking": None,
-            "content_sources": [], "custom_event_properties": [], "custom_headers": None, "email_on_acid_test_id": None,
-            "frequency_policy": "unlimited-policy", "general_consent": False, "precedence_bulk": False,
-            "recipient_email": None, "recipient_name": None, "template_id": None, "throughput_policy_id": None,
-            "transfer_identity": True, "transfer_user_identity": "first_click", "unsubscribe_list": None,
-            "url_params": None, "uses_2tnn": False, "design": {"type": "beefree", "data": data}}
-    trig = meta.get("trigger") or {"type": "now"}
-    if trig["type"] == "event":
-        tnode = {"id": 0, "type": "on-event-trigger", "x": 0, "y": 0, "delay_seconds": trig.get("delay_seconds", 30),
-                 "event": {"type": trig["event"], "filter": trig.get("filter", [])}}
-    else:
-        tnode = {"id": 0, "type": "now-trigger", "x": 0, "y": 0}
-        if any(re.search(r"\bevent\s*[.\[|]", t) for t in JINJA_RE.findall(email_html)):
-            tr.errors.append("Email uses trigger-event data (event.*) but meta.trigger is 'now' — set an event trigger")
-    payload = {"name": meta["scenario_name"], "nodes": [tnode, node],
-               "connections": [{"source": {"node_id": 0, "connector_index": 0}, "destination": {"node_id": 1, "connector_index": 0}}],
-               "last_node_id": 1}
-
-    # ---- BEE structural validation (the rules in references/bee-schema.md)
-    ids = []
-    for row in bee["page"]["rows"]:
-        ids += [row["uuid"], row["metadata"]["_id"]]
-        for col in row["columns"]:
-            ids.append(col["uuid"])
-            for mod in col["modules"]:
-                ids.append(mod["uuid"]); d = mod["descriptor"]; t = mod["type"]
-                if "mobileStyle" in d: tr.errors.append("mobileStyle in module")
-                if any(t.endswith(x) for x in ("heading", "spacer", "divider", "html")) and "align" in mod: tr.errors.append(f"align not allowed on {t}")
-                if t.endswith("-text"):
-                    h = d["text"]["html"]
-                    if "txtTinyMce-wrapper" not in h: tr.errors.append("text module missing txtTinyMce-wrapper")
-                    mc = len(re.findall(r"data-mce-style=", h))
-                    if len(re.findall(r"\bstyle=", h)) - mc != mc: tr.errors.append("style=/data-mce-style= mismatch in text module")
-                if t.endswith("-button") and not isinstance(d["href"]["name"], str): tr.errors.append("button href must be a string")
-    if len(ids) != len(set(ids)): tr.errors.append("duplicate uuids")
-
-    import os
-    os.makedirs(args.out_dir, exist_ok=True)
-    with open(f"{args.out_dir}/bee.json", "w", encoding="utf-8") as fh:
-        json.dump(bee, fh, ensure_ascii=False)
-    with open(f"{args.out_dir}/email.html", "w", encoding="utf-8") as fh:
-        fh.write(email_html)
-    s = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    open(f"{args.out_dir}/payload.json", "w", encoding="utf-8").write(s)
-    result = {"ok": not tr.errors, "rows": len(rows_bee), "payload_chars": len(s),
-              "beefree_template_chars": len(data["beefree_template"]), "jinja_html_chars": len(email_html),
-              "changes": tr.log, "errors": sorted(set(tr.errors)), "warnings": sorted(set(tr.warnings))}
-    print(json.dumps(result, indent=1, ensure_ascii=False))
-    sys.exit(0 if result["ok"] else 1)
-
-# ----------------------------------------------------------------------------------------------
-# RENDER-CHECK
-# ----------------------------------------------------------------------------------------------
-def render_check(args):
-    import jinja2, jinja2.sandbox
-    with open(args.context, encoding="utf-8") as fh:
-        ctxd = json.load(fh)
-    undefined = []
-    class Rec(jinja2.ChainableUndefined):
-        def __str__(self):
-            undefined.append(self._undefined_name); return ""
-    class Catalog:
-        def __init__(self, items): self.items = items
-        def item_by_id(self, i): return self.items.get(str(i))
-    class Pool:
-        def __init__(self, n): self.n = n
-        def assign_available(self, cached=True): return f"TEST-{self.n.upper()[:6]}-CODE"
-    class Pools(dict):
-        def __missing__(self, k): return Pool(k)
-    cats = {k: Catalog(v) for k, v in ctxd.get("catalogs", {}).items()}
-    recs_items = list(next(iter(ctxd.get("catalogs", {}).values()), {}).values())
-    # The template comes from a client's export, so render it sandboxed.
-    env = jinja2.sandbox.SandboxedEnvironment(undefined=Rec)
-    html = open(args.html, encoding="utf-8").read()
-    try:
-        out = env.from_string(html).render(customer=ctxd.get("customer", {}), event=ctxd.get("event", {}), catalogs=cats,
-                                            aggregates=ctxd.get("aggregates", {}),
-                                            vouchers=Pools(), project_variables=ctxd.get("project_variables", {}),
-                                            consent={"page": "https://consent.example/page"},
-                                            email={"view": "https://view.example", "unsubscribe": "https://unsub.example"},
-                                            recommendations=lambda *a, **k: recs_items[: (a[1] if len(a) > 1 else 4)],
-                                            brand_name=ctxd.get("project_variables", {}).get("company_name", ""))
-    except jinja2.TemplateError as e:  # includes SecurityError
-        print(json.dumps({"ok": False, "error": f"{type(e).__name__}: {e}"})); sys.exit(1)
-    if args.out:
-        open(args.out, "w", encoding="utf-8").write(out)
-    text = BeautifulSoup(out, "html.parser").get_text(" ", strip=True)
-    print(json.dumps({"ok": True, "undefined_references": sorted(set(undefined)),
-                      "visible_text_preview": text[:600],
-                      "leftover_tags": re.findall(r"\{[{%].*?[}%]\}", out)[:10]}, indent=1, ensure_ascii=False))
-
-# ----------------------------------------------------------------------------------------------
-if __name__ == "__main__":
+def main():
     sys.stdout.reconfigure(encoding="utf-8")  # names and copy can hold any character; Windows consoles default to cp1252
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("setup"); s.add_argument("--venv", required=True)
-    a = sub.add_parser("analyze"); a.add_argument("export"); a.add_argument("--out-dir", required=True)
-    b = sub.add_parser("build")
-    for f in ("--model", "--mapping", "--meta", "--out-dir"): b.add_argument(f, required=True)
-    r = sub.add_parser("render-check"); r.add_argument("--html", required=True); r.add_argument("--context", required=True); r.add_argument("--out")
-    for p in (a, b, r): p.add_argument("--venv")
+    a = sub.add_parser("analyze", help="parse a Klaviyo export into model.json and print the migration report")
+    a.add_argument("export", help="the Klaviyo HTML export")
+    a.add_argument("--out-dir", required=True, help="folder for model.json (in your working folder)")
+    a.add_argument("--venv", help="venv created by setup; the script re-runs itself with its Python")
+    bee_emit.add_shared_commands(sub)
     args = ap.parse_args()
-    if args.cmd == "analyze": analyze(args.export, args.out_dir)
-    elif args.cmd == "build": build(args)
-    else: render_check(args)
+    if args.cmd == "analyze":
+        analyze(args.export, args.out_dir)
+    elif args.cmd == "build":
+        build(args)
+    elif args.cmd == "render-check":
+        bee_emit.render_check(args)
+    elif args.cmd == "verify":
+        bee_emit.verify(args)
+
+
+if __name__ == "__main__":
+    main()
