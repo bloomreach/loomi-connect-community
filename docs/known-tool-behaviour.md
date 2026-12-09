@@ -111,7 +111,7 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
 - Disabling every rule can add entries to `customizations.explain` (6 became 8 on a demo query): fallback rules apply when the others are off.
 - Only ranking and ranking algorithm rules are removed by `disabled_customization_ids`. Synonyms, redirects and facet rules aren't.
 - `performance` is an algorithm signal, not money, and its scale depends on the ranking algorithm (the same product scored 915 on one query and 53 on another). Disabling the algorithm rules changes every product's `performance` (915 → 75), but `rankingAlgorithmName` stays the same, so the name isn't reliable after toggling.
-- `get_discovery_product_performance` returns `{productId, currency, visits, atcRate, cvr, rpv, revenue}` for the last 30 days across all the product's traffic (`cvr` and `atcRate` are percentages). No tool gives a product's RPV for one query. (checked on a demo account, 2026-11-04)
+- `get_discovery_product_performance` returns `{productId, currency, visits, atcRate, cvr, rpv, revenue}`: 30-day totals across all the product's traffic (`cvr` and `atcRate` are percentages), with no previous period; the product performance table row carries `prev_*`. No tool breaks one product's performance down by query, so none gives a product's RPV for one query. (checked on a demo account, 2026-11-04)
 
 - Each product's `debug["explain.structured"]` entry ends with a score breakdown: `totalNormalizedScore`, `relevance`, `performance`, `keyword_score`, `vector_score` (search only), `semantic_weight` and, when a rule applies, `merchandisingRulesApplied` (for example `{"hardBoost": ["parent_product_id:…"]}`). Earlier entries show which fields matched the query. `response.docs[].score` is null.
 - A rule's exclusion filter removes products from the grid entirely: filtering on the product ID returns nothing. Fetching the grid with that rule in `disabled_customization_ids` brings it back, which isolates rule exclusions. A 60-row response is about 290 KB.
@@ -209,7 +209,7 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
 - `get_discovery_catalog_config`, `get_discovery_catalog_reserved_attributes` and `search_discovery_catalog_product_variants` are reached only through `search_tools` / `call_tool`; the first two require `catalog_name`. The reserved-attributes tool returns names only, not mappings. `custom_attributes_defaults` gives the settings for unconfigured feed attributes.
 - An internal attribute such as `margin` can be `displayable: true`, so it's returned in API responses: check it.
 - The grid silently drops `availability`, `stock_level` and `sku_color_group` from `fl`; read stock from catalog records (`availability`, `stock_level`, `variant_record_count`) or variant records (10 per page, each with its own `availability`). The grid's performance score already multiplies by an availability factor.
-- `get_discovery_product_performance` returns 30-day totals only (`visits`, `atcRate`, `cvr` in percent, `rpv`, `revenue`), with no previous period; the product performance table row carries `prev_*`. No tool breaks one product's performance down by query.
+- `get_discovery_product_performance`: see the product grid section above (30-day totals only, no previous period, no breakdown by query).
 
 **Catalog and pixel**
 - Discovery catalog jobs come from `search_discovery_catalog_jobs`, which you reach through `search_tools` / `call_tool`. `list_catalog_jobs` covers Engagement v2 catalogs only.

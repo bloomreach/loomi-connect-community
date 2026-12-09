@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Engagement).
 metadata:
   author: bloomreach
-  version: "0.1.1"
+  version: "0.1.2"
   products: engagement
   access: writes
 ---
@@ -59,6 +59,7 @@ Takes a brief and returns a draft email campaign in the user's project:
 \* If a tool isn't listed, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`.
 
 - **One call at a time.** Navigation tools allow about 1 request a second, other Engagement tools about 3. On HTTP 429, wait for `Retry-After` (a few seconds if it isn't set) and retry once, except `create_email_campaign`: never retry it blindly; follow step 9.3 (search by name first).
+- **Pace the writes.** Writes allow about 1 call every 5 seconds per tool. When you make more than one draft in a run, wait at least 5 seconds between `create_email_campaign` calls.
 - **Errors can come back as data** (`success: false`). Check `success` on every call. An error about the project, organisation or access means the call went to the wrong place: stop and check the project, never read it as "nothing found".
 - `search_recommendations`, `search_voucher_pools` and `search_email_campaigns` can return 403 for some accounts. Without the first two, ask the user for the engine ID or pool name. Without `search_email_campaigns`, the sender can't be checked: stop before the write and say why.
 - Large results (segmentations, campaign details) may be saved to files. Pass them to the script rather than reading them in full.

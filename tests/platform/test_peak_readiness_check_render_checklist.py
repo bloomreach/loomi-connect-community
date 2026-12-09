@@ -12,7 +12,7 @@ FIX = ROOT / "tests/fixtures/platform/peak_readiness"
 def run(*args):
     with tempfile.TemporaryDirectory() as tmp:
         return subprocess.run([sys.executable, str(SCRIPT), *map(str, args)], cwd=tmp,
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
 
 
 def verdict(items):
@@ -40,6 +40,26 @@ class RenderChecklistTest(unittest.TestCase):
         self.assertEqual(v, "NO-GO")
         self.assertIn("| 1 | Search |", out)
 
+
+    def test_event_file_keeps_the_name_exactly(self):
+        name = 'Mum\'s "Big" Day $(x) & more'
+        with tempfile.TemporaryDirectory() as tmp:
+            ev = Path(tmp) / "event.txt"
+            ev.write_text(name + "\n", encoding="utf-8")
+            p = run(FIX / "items_green.json", "--event-file", ev, "--window", "2026-11-27 to 2026-12-01",
+                    "--today", "2026-10-26")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn(f"## Peak readiness: {name}, 2026-11-27 to 2026-12-01\n", p.stdout)
+
+    def test_event_or_event_file_is_required(self):
+        p = run(FIX / "items_green.json", "--window", "x")
+        self.assertNotEqual(p.returncode, 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            ev = Path(tmp) / "event.txt"
+            ev.write_text("\n", encoding="utf-8")
+            p = run(FIX / "items_green.json", "--event-file", ev, "--window", "x")
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("event name is empty", p.stderr)
 
 if __name__ == "__main__":
     unittest.main()

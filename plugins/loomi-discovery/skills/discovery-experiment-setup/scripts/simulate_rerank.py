@@ -17,8 +17,13 @@ real effect is milder. Say so when you show the result.
 Standard library only. No network access.
 
 Usage:
-    python3 scripts/simulate_rerank.py GRID.json --boost-brand "Tommy Hilfiger" \
-        --boost-brand Pacific --bury-duplicates [--top 24]
+    python3 scripts/simulate_rerank.py GRID.json --boost-brand-file brands.txt \
+        --bury-duplicates [--top 24]
+
+brands.txt holds the brands to boost, one per line, exactly as the brand facet
+gives them. Brand names are catalog text, so pass them in a file rather than on
+the command line. --boost-brand 'Pacific' (repeatable) still works for a brand
+made only of letters, digits, spaces and hyphens.
 
 GRID.json is either the saved grid response or a JSON list of
 {"pid", "title", "brand"} objects in ranked order. Banner rows (docType
@@ -73,10 +78,19 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")  # titles can hold any character; Windows consoles default to cp1252
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("grid")
-    ap.add_argument("--boost-brand", action="append", default=[], help="brand to boost (repeatable, exact facet value)")
+    ap.add_argument("--boost-brand", action="append", default=[],
+                    help="brand to boost (repeatable, exact facet value); only for letters, digits, spaces and hyphens")
+    ap.add_argument("--boost-brand-file",
+                    help="a text file with the brands to boost, one per line, exactly as the brand facet gives them")
     ap.add_argument("--bury-duplicates", action="store_true", help="bury every repeat of a title after the first")
     ap.add_argument("--top", type=int, default=24)
     args = ap.parse_args()
+    if args.boost_brand_file:
+        try:
+            with open(args.boost_brand_file, encoding="utf-8") as f:
+                args.boost_brand += [line.rstrip("\r\n") for line in f if line.strip()]
+        except (OSError, UnicodeDecodeError) as e:
+            sys.exit(f"{args.boost_brand_file}: can't read the brands ({e}).")
 
     docs, banners = load_docs(args.grid)
     boost = {norm(b) for b in args.boost_brand}
