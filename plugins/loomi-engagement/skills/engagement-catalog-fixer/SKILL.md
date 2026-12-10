@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Engagement). Python 3 is optional, for the bundled plan script.
 metadata:
   author: bloomreach
-  version: "0.1.0"
+  version: "0.1.1"
   products: engagement
   access: writes
 ---
@@ -65,6 +65,7 @@ The fixes last only until the next catalog import overwrites them. Say so every 
 ### Rules for calling the tools
 
 - **One call at a time.** Engagement allows about 3 requests per second per user, and navigation tools about 1. On HTTP 429, wait for `Retry-After` (a few seconds if it isn't set) and retry.
+- **Pace the writes.** Writes allow about 1 call every 5 seconds per tool, and deletes 1 every 10 seconds. Wait at least 5 seconds between `upsert_catalog_item` calls (10 between deletes), so a batch of 20 items takes about two minutes. Tell the user how long a batch will take before you start it. Reads (the item read before a write, and the read-back) don't need the wait.
 - **Errors come back as data** (`success: false`). Check `success` on every call. Only `"Item '<id>' not found in catalog '<id>'"` means the item isn't there. An error that names the project, organisation or access, or a 401 or 403, or a 429 that persists after retrying, means the call went wrong: stop and check, never read it as "not found".
 - `search_catalog_items` browsing only reaches the first 1,000 items (`skip + count` ≤ 1,000). Look items up by ID with `get_catalog_item`.
 - A catalog managed by a Data Hub item collection refuses Engagement writes (`success: false` with guidance to use Data Hub tools). Stop and tell the user; this skill doesn't write to Data Hub.

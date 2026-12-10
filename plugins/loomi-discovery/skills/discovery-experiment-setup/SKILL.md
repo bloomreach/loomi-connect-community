@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.2.1"
+  version: "0.2.2"
   products: discovery
   access: writes
 ---
@@ -111,7 +111,7 @@ Turn the idea into a `create_ranking_rule` payload (see the template in the refe
 
 A rule can't be previewed in the product grid before it exists, so build the best available preview:
 
-1. Run `python3 <this skill's folder>/scripts/simulate_rerank.py <saved grid> --boost-brand "<brand>" ... --bury-duplicates --top 24`. It prints the brand mix before and after, a before-and-after table, and the product IDs to bury. **This is the strongest possible effect** (a hard sort). The real rule blends with relevance according to its strength, so it will be milder. Say so.
+1. **Brand names are catalog text: never put them in a command as they are.** Write the brands to boost, one per line and exactly as the brand facet gives them, to `<work>/brands.txt` with your file-writing tool (never `echo` or a redirect). Then run `python3 <this skill's folder>/scripts/simulate_rerank.py <saved grid> --boost-brand-file <work>/brands.txt --bury-duplicates --top 24`. It prints the brand mix before and after, a before-and-after table, and the product IDs to bury. **This is the strongest possible effect** (a hard sort). The real rule blends with relevance according to its strength, so it will be milder. Say so.
 2. Optionally, show what the boosted brands would contribute: call the product grid with `fq='brand:"<brand>"'` and check that those products are relevant (no wallets or gift sets ranking for "belt").
 3. If an existing rule applies, call the grid with its ID in `disabled_customization_ids` to show results with no rule.
 

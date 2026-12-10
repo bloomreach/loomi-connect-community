@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Engagement).
 metadata:
   author: bloomreach
-  version: "0.1.0"
+  version: "0.1.1"
   products: engagement
   access: writes
 ---
@@ -61,6 +61,7 @@ The compliance checks are the SMS checks of campaign-qa and scenario-qa (their `
 \* If a tool isn't listed, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`.
 
 - **One call at a time.** Navigation tools allow about 1 request a second, other Engagement tools about 3. On HTTP 429, wait for `Retry-After` (a few seconds if it isn't set) and retry once, except the writes: never retry `create_sms_campaign` or `update_sms_campaign` blindly; follow step 9.
+- **Pace the writes.** Writes allow about 1 call every 5 seconds per tool. When you make more than one draft in a run, wait at least 5 seconds between `create_sms_campaign` or `update_sms_campaign` calls.
 - **Errors can come back as data** (`success: false`). An error that mentions the project, organisation, account or access, or a 401 or 403, or a 429 that persists after retrying, means the call went to the wrong place or wasn't allowed: stop and check, never read it as "nothing found". Only a not-found on the campaign itself means it isn't there.
 - `search_sms_campaigns` can return 403 for some accounts. Without it the sender can't be checked and nothing can be read back: stop before any write and say why.
 

@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.0"
+  version: "0.1.1"
   products: discovery
   access: writes
 ---
@@ -69,6 +69,7 @@ The write tools and `list_facet_attributes` may not be listed directly. Find the
 ### Rules for calling the tools
 
 - **One call at a time.** Discovery allows about 3 requests per second per user. On HTTP 429, wait for `Retry-After` (a few seconds if it isn't set), then retry.
+- **Pace the writes.** Writes allow about 1 call every 5 seconds per tool. Wait at least 5 seconds between calls to the same write tool (`create_facet_rule`, `update_facet_rule`, `delete_facet_rule`); reads don't need the wait.
 - Pass `account_name`, `environment` and (for a site) `site_group_id` on every call, reads included, so the plan and the writes use the same place.
 - **Errors can come back as data** (`success: false`): check `success` on every write. An error that mentions the account, organisation, project, site, environment or access, or a 401 or 403, or a 429 that persists after retrying, is a context error: stop the run. Only a not-found on the rule itself means "not there".
 - Save each result to a file in your working folder: the script reads them.

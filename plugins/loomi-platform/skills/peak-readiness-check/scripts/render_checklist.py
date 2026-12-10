@@ -2,8 +2,13 @@
 """Render a peak readiness checklist from a list of checked items.
 
 Usage:
-    python3 render_checklist.py items.json --event "Black Friday" \
+    python3 render_checklist.py items.json --event-file event.txt \
         --window "2026-11-27 to 2026-12-01" [--today 2026-10-08] [--event-start 2026-11-27]
+
+event.txt holds the event name exactly as the user gave it (one trailing newline
+is stripped). The name is user text, so pass it in a file rather than on the
+command line. --event 'Black Friday' still works for a name made only of letters,
+digits, spaces and hyphens. Give --event or --event-file.
 
 items.json is a JSON list. Each item:
     {"area": "Search", "check": "\\"black friday\\" query", "status": "RED",
@@ -40,11 +45,22 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")  # names and copy can hold any character; Windows consoles default to cp1252
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("items")
-    ap.add_argument("--event", required=True)
+    ev = ap.add_mutually_exclusive_group(required=True)
+    ev.add_argument("--event", help="the event name, only if letters, digits, spaces and hyphens")
+    ev.add_argument("--event-file", help="a text file holding the event name exactly as the user gave it")
     ap.add_argument("--window", required=True)
     ap.add_argument("--today", help="YYYY-MM-DD (default: today UTC)")
     ap.add_argument("--event-start", help="YYYY-MM-DD, to print days to go")
     a = ap.parse_args()
+    if a.event_file is not None:
+        try:
+            with open(a.event_file, encoding="utf-8", newline="") as f:
+                a.event = f.read()
+        except (OSError, UnicodeDecodeError) as e:
+            sys.exit(f"{a.event_file}: can't read the event name ({e}).")
+        a.event = a.event.removesuffix("\n").removesuffix("\r")
+        if not a.event.strip():
+            sys.exit(f"{a.event_file}: the event name is empty.")
 
     with open(a.items, encoding="utf-8") as f:
         items = json.load(f)

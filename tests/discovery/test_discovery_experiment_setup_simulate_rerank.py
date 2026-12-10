@@ -48,5 +48,24 @@ class SimulateRerankTest(unittest.TestCase):
         self.assertIn('["p3"]', p.stdout)
 
 
+    def test_boost_brand_file_keeps_quotes_and_shell_characters(self):
+        brand = 'Levi\'s "Red Tab" $(x) & Co'
+        grid = [{"pid": "p1", "title": "Belt", "brand": "Northwind"},
+                {"pid": "p2", "title": "Jeans", "brand": brand}]
+        with tempfile.TemporaryDirectory() as tmp:
+            g = Path(tmp) / "grid.json"
+            g.write_text(json.dumps(grid), encoding="utf-8")
+            b = Path(tmp) / "brands.txt"
+            b.write_text(brand + "\n\n", encoding="utf-8")
+            p = run("simulate_rerank.py", g, "--boost-brand-file", b, "--top", 2)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("best baseline position 2", p.stdout)
+        self.assertNotIn("WARNING", p.stdout)
+
+    def test_missing_boost_brand_file_fails_cleanly(self):
+        p = run("simulate_rerank.py", FIX / "denied.json", "--boost-brand-file", "no-such-file.txt")
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("can't read the brands", p.stderr)
+
 if __name__ == "__main__":
     unittest.main()

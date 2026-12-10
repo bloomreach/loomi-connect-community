@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery and Engagement; either one alone gives a partial check).
 metadata:
   author: bloomreach
-  version: "0.1.6"
+  version: "0.1.7"
   products: discovery,engagement
   access: read-only
 ---
@@ -159,11 +159,13 @@ Owner type: **CRM or web marketer**.
 
 ### 8. Build the checklist
 
-Collect every item as one row: area, check, status, evidence, fix, owner type, and whether it's a blocker (RED). If you can run scripts, save the rows as JSON and run:
+Collect every item as one row: area, check, status, evidence, fix, owner type, and whether it's a blocker (RED). If you can run scripts, save the rows as JSON, and write the event name exactly as the user gave it to `event.txt` with your file-writing tool (never `echo` or a redirect: the name is user text, so it never goes in a command). Then run:
 
 ```
-python3 <this skill's folder>/scripts/render_checklist.py items.json --event "<name>" --window "<start> to <end>"
+python3 <this skill's folder>/scripts/render_checklist.py items.json --event-file event.txt --window "<start> to <end>"
 ```
+
+The window is dates you wrote, so it can go inline.
 
 It sorts blockers first, then AMBER by area, and prints the verdict. Otherwise sort by hand.
 
