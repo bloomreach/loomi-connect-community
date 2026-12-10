@@ -281,7 +281,8 @@ class HtmlEmailToBloomreachTest(unittest.TestCase):
         result, html = self.tokens_out("mailchimp", ["*|IF:AGE>=18|*adult*|END:IF|*", "*|IF:CITY=Paris|*fr*|END:IF|*"],
                                        mapping=self.mapping(custom_properties={"AGE": "age", "CITY": "city"}))
         self.assertTrue(result["ok"], result["errors"])
-        self.assertIn("{% if (customer.age | float(none) is not none and customer.age | float(none) >= 18) %}", html)
+        self.assertIn("{% if (customer.age | default(none) | float(none) is not none and "
+                      "customer.age | default(none) | float(none) >= 18) %}", html)
         self.assertIn("{% if customer.city == 'Paris' %}", html)
 
     def test_voucher_and_recommendation_tags_in_the_export_need_mapping(self):
@@ -302,7 +303,8 @@ class HtmlEmailToBloomreachTest(unittest.TestCase):
                                                      "*|IF:CITY!=Paris|*NOTPARIS*|END:IF|*"],
                                        mapping=self.mapping(custom_properties={"AGE": "age", "CITY": "city"}))
         self.assertTrue(result["ok"], result["errors"])
-        self.assertIn("{% if not ((customer.age | float(none) is not none and customer.age | float(none) == 18)) %}", html)
+        self.assertIn("{% if not ((customer.age | default(none) | float(none) is not none and "
+                      "customer.age | default(none) | float(none) == 18)) %}", html)
         self.assertIn("{% if not (customer.city == 'Paris') %}", html)
         for age, shown in ((None, {"NOT18", "NOTPARIS"}), ("abc", {"NOT18", "NOTPARIS"}), ("18", {"YOUNG", "NOTPARIS"}),
                            (12, {"NOT18", "YOUNG", "NOTPARIS"})):
@@ -310,6 +312,12 @@ class HtmlEmailToBloomreachTest(unittest.TestCase):
             r = self.script("render-check", "--html", self.dir / "out/email.html", "--context", self.json_file("ctx.json", ctx))
             text = json.loads(r.stdout)["visible_text_preview"]
             self.assertEqual({w for w in ("NOT18", "YOUNG", "NOTPARIS") if w in text}, shown, age)
+        # a customer without the field at all (the usual case) renders like a blank one instead of failing
+        ctx = {"customer": {"first_name": "Alex"}, "project_variables": {"company_name": "Example Co"}}
+        r = self.script("render-check", "--html", self.dir / "out/email.html", "--context", self.json_file("ctx.json", ctx))
+        out = json.loads(r.stdout)
+        self.assertTrue(out["ok"], out)
+        self.assertEqual({w for w in ("NOT18", "YOUNG", "NOTPARIS") if w in out["visible_text_preview"]}, {"NOT18", "NOTPARIS"})
 
     def test_braze_prefixes(self):
         result, _ = self.tokens_out("braze", ["{{canvas_entry_properties.${coupon}}}", "{{campaign.${name}}}"])
