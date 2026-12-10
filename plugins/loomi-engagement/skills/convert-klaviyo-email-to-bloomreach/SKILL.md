@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Engagement) and Python 3 with beautifulsoup4 and jinja2 (installed with pip into a virtual environment in step 0; needs a client that can install packages).
 metadata:
   author: jeffbird13-bloomreach
-  version: "1.1.0"
+  version: "1.1.1"
   products: engagement
   access: writes
 ---
@@ -218,8 +218,9 @@ address in the copy can be allowed with `mapping.allowed_literal_emails`, and an
 the user confirms is the same for every recipient with `mapping.allowed_url_params`. Customer properties printed with no
 default get one automatically, because an empty property prints `None` in Bloomreach where Klaviyo printed
 nothing; the change log lists each fallback (`mapping.fallbacks` overrides them). Show the user the first-name
-fallback, since it appears in copy. Hidden elements in the export (display:none, zero opacity, off-screen and
-similar, and text set in font-size:0) are dropped in analyze; the report counts them.
+fallback, since it appears in copy. Hidden elements in the export (display:none, near-zero opacity, off-screen
+or clipped, including what the export's `<style>` rules hide) and text too small to read or the same colour as its
+background (text over a background image stays) are dropped in analyze; the report counts them.
 
 The payload sets identity transfer to `first_click`: left out, Bloomreach saves it as `disabled`, and a click
 wouldn't identify the customer. The frequency policy and the click and open tracking-consent fallbacks are left out,

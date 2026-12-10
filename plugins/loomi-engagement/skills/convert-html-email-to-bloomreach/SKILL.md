@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Engagement) and Python 3 with beautifulsoup4 and jinja2 (installed with pip into a virtual environment in step 0; needs a client that can install packages).
 metadata:
   author: jeffbird13-bloomreach
-  version: "0.1.0"
+  version: "0.1.1"
   products: engagement
   access: writes
 ---
@@ -136,7 +136,9 @@ prints a report. From it, note:
 - `images_on_esp_cdn` → rehost (step 7): the old ESP's image hosting usually stops when the account closes.
   `image_hosts` lists every host; ask whether the client's own hosts stay up.
 - `click_tracking_hosts` → links that go through the old platform's click tracking; ask for the real destinations.
-- `hidden_elements_dropped` → hidden content (display:none, visibility:hidden, opacity:0) that isn't carried over.
+- `hidden_elements_dropped` → hidden content that isn't carried over: display:none, visibility:hidden, near-zero
+  opacity, off-screen or clipped elements, and text too small to read or the same colour as its background
+  (text over a background image stays). The full list is in `is_hidden` and `drop_hidden` in `bee_emit.py`.
 - `hardcoded_codes` → static codes; ask whether to keep them or switch to a voucher pool.
 - `placeholder_copy`, `empty_or_hash_links`, `warnings` → unfinished template; report, don't invent content.
 - `custom_html_blocks`, `block_types` → how editable the result will be (text, image, button, social, divider

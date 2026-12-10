@@ -221,15 +221,15 @@ def analyze(path, out_dir):
     # with the export's plain text, occurrence by occurrence: a tag hidden as entities or percent-encoding, or formed
     # by removing hidden content from between its characters, wasn't visible in the export, and the build refuses it.
     # Klaviyo's <style> rules aren't inlined, so first mark what they hide (.x{display:none}, !important included)
-    bee_emit.apply_hiding_rules(soup)
-    hidden_dropped = bee_emit.drop_hidden(soup.body or soup)
-    soup.smooth()
-    encoded = bee_emit.hidden_tags(raw, soup)
-    rules = head_rules(soup)
     body = soup.body
     bst = parse_style(body.get("style") if body else "")
     root = soup.find("div", id="bodyTable")
     body_bg = bst.get("background-color") or (parse_style(root.get("style")).get("background-color") if root else None) or "#ffffff"
+    bee_emit.apply_hiding_rules(soup)
+    hidden_dropped = bee_emit.drop_hidden(soup.body or soup, page_bg=body_bg)
+    soup.smooth()
+    encoded = bee_emit.hidden_tags(raw, soup)
+    rules = head_rules(soup)
     # content width = most common max-width on inline style attributes (not media queries)
     widths = [int(w) for w in re.findall(r'style="[^"]*?max-width:\s*(\d+)px', raw)]
     width = max(set(widths), key=widths.count) if widths else 600

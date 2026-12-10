@@ -271,7 +271,8 @@ def is_hidden(el):
     0.1 or less, overflow hidden or clip with a width or height of 1px or less (the preheader and screen-reader-only
     patterns), an element moved off-screen (absolute or fixed position at -600px or further, the email's width, in px,
     em, vw or %, or inside calc(); or a text-indent or negative margin that far), clipped to nothing (clip:rect(0 0 0 0),
-    clip-path:inset(50%) or more), or scaled to nothing (transform:scale(0)).
+    clip-path:inset(50%) or more), scaled to nothing (transform:scale(0)) or translated off-screen
+    (transform:translateX(-9999px)).
     mso-hide:all on its own isn't hidden: it hides content from Outlook only, and bulletproof buttons use it for the
     version every other client shows. Unreadable text (font size under 1px, transparent colour) is handled by
     drop_hidden, on text only, because images in such cells still show."""
@@ -303,13 +304,17 @@ def is_hidden(el):
         return True
     if re.search(r"scale[xy]?\(\s*0(?:\.0+)?\s*(?:[,)]|,\s*0)", st.get("transform", "")):
         return True
+    # moved off-screen with a transform: translate(-9999px), translateX(), translateY(), translate3d()
+    for mo in re.finditer(r"translate(?:3d|x|y)?\(([^)]*)\)", st.get("transform", "")):
+        if any((css_len(v) or 0) <= -600 for v in mo.group(1).split(",")):
+            return True
     return False
 
 
-def drop_hidden(root):
-    """Remove hidden elements anywhere under root, and text that can't be read (font size under 1px, transparent
-    colour; images in such cells stay: that pattern is common around images), then links left with nothing to show.
-    Returns how many were removed."""
+def drop_hidden(root, page_bg="#ffffff"):
+    """Remove hidden elements anywhere under root, and text that can't be read (font size under 1px, a transparent
+    colour, or the same colour as the background behind it; page_bg when nothing sets one), then links left with
+    nothing to show. Images in such cells stay: that pattern is common around images. Returns how many were removed."""
     from bs4 import Comment, NavigableString
     hidden = [el for el in root.find_all(True) if is_hidden(el)
               and not any(is_hidden(p) for p in el.parents if getattr(p, "name", None))]
@@ -319,17 +324,27 @@ def drop_hidden(root):
     for t in list(root.find_all(string=True)):
         if isinstance(t, Comment) or not str(t).strip() or (t.parent is not None and t.parent.name in ("style", "script")):
             continue
-        # the nearest font-size and the nearest colour decide
-        fs = col = None
+        # the nearest font-size, colour and background decide
+        fs = col = bg = None
         for p in t.parents:
-            st = parse_style(p.get("style") if getattr(p, "attrs", None) is not None else "")
+            if getattr(p, "attrs", None) is None:
+                continue
+            st = parse_style(p.get("style"))
             if fs is None and "font-size" in st:
                 fs = st["font-size"]
-            if col is None and "color" in st:
-                col = st["color"]
-            if fs is not None and col is not None:
+            if col is None and (st.get("color") or (p.name == "font" and p.get("color"))):
+                col = st.get("color") or p.get("color")
+            if bg is None:
+                if "url(" in (st.get("background", "") + st.get("background-image", "")) or p.get("background"):
+                    bg = "image"  # text over a background image: its colour can't be judged, so it stays
+                else:
+                    b = colour_of(st.get("background-color") or st.get("background") or p.get("bgcolor"))
+                    if b and not clear_bg(b):
+                        bg = b
+            if fs is not None and col is not None and bg is not None:
                 break
-        if text_hidden({k: v for k, v in (("font-size", fs), ("color", col)) if v is not None}):
+        same = col is not None and bg != "image" and colours_match(col, bg or page_bg)
+        if same or text_hidden({k: v for k, v in (("font-size", fs), ("color", col)) if v is not None}):
             t.replace_with(NavigableString(""))
             n += 1
     for a in root.find_all("a"):
@@ -652,6 +667,18 @@ def same_colour(colour):
     return out
 
 
+def colour_of(value):
+    """The colour in a CSS colour or background value ("#fff url(x.png) no-repeat" gives "#fff"), or None."""
+    mo = re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|\b(?:white|black)\b", str(value or ""))
+    return mo.group(0) if mo else None
+
+
+def colours_match(a, b):
+    """True when two colour values are the same colour (#fff, #ffffff, white and rgb(255,255,255) match)."""
+    a, b = colour_of(a), colour_of(b)
+    return bool(a and b and same_colour(a) & same_colour(b))
+
+
 def clear_bg(bg):
     return str(bg or "transparent").strip().lower() in ("transparent", "none", "")
 
@@ -747,7 +774,8 @@ def row_label(row, n, unsub=""):
     kinds = [b["type"] for b in blocks if b["type"] != "spacer"]
 
     def clean(t):
-        t = re.sub(r"\s+", " ", re.sub(r"\{[{%#].*?[}%#]\}|⟦T\d+⟧", " ", flatten_markup(t or "")))
+        t = re.sub(r"<(?=/?(?:p|h[1-6]|div|br|li|tr|td|table)\b)", " <", t or "", flags=re.I)  # "Title" + "Text", not "TitleText"
+        t = re.sub(r"\s+", " ", re.sub(r"\{[{%#].*?[}%#]\}|⟦T\d+⟧", " ", flatten_markup(t)))
         t = re.sub(r"(?:\s*[,.;:]\s*)+(?=[,.;:]|$)", "", t)  # punctuation left where a template tag was
         return re.sub(r"^[\W_]+", "", t).strip()
     texts = [clean(b.get("html") or b.get("label")) for b in blocks if b["type"] in ("text", "html", "button")]
@@ -1629,20 +1657,60 @@ def render_check(args):
             html = fh.read()
     except OSError as e:
         stop(f"{args.html}: can't read it ({e})")
+    now = time.time()
+
+    def render(customer, event, aggregates):
+        return env.from_string(html).render(customer=customer, event=event, catalogs=cats,
+                                            aggregates=aggregates, vouchers=Pools(),
+                                            project_variables=ctxd.get("project_variables", {}),
+                                            consent={"page": "https://consent.example/page"},
+                                            email={"view": "https://view.example", "unsubscribe": "https://unsub.example"},
+                                            recommendations=recommendations,
+                                            sent_timestamp=now,
+                                            brand_name=ctxd.get("project_variables", {}).get("company_name", ""))
     try:
-        out = env.from_string(html).render(customer=ctxd.get("customer", {}), event=ctxd.get("event", {}), catalogs=cats,
-                                           aggregates=ctxd.get("aggregates", {}), vouchers=Pools(),
-                                           project_variables=ctxd.get("project_variables", {}),
-                                           consent={"page": "https://consent.example/page"},
-                                           email={"view": "https://view.example", "unsubscribe": "https://unsub.example"},
-                                           recommendations=recommendations,
-                                           sent_timestamp=time.time(),
-                                           brand_name=ctxd.get("project_variables", {}).get("company_name", ""))
+        out = render(ctxd.get("customer", {}), ctxd.get("event", {}), ctxd.get("aggregates", {}))
     except jinja2.TemplateError as e:  # includes SecurityError
         stop(f"{type(e).__name__}: {e}")
+
+    def stand_in(o):
+        """The same data with every letter and digit changed (lengths, punctuation and types kept)."""
+        if isinstance(o, dict):
+            return {k: stand_in(v) for k, v in o.items()}
+        if isinstance(o, list):
+            return [stand_in(v) for v in o]
+        if isinstance(o, bool) or o is None:
+            return o
+        if isinstance(o, int):
+            return o + 7919
+        if isinstance(o, float):
+            return o + 79.19
+        if isinstance(o, str):
+            return re.sub(r"\d", lambda m: str((int(m.group(0)) + 3) % 10),
+                          re.sub(r"[A-Za-z]", lambda m: "q" if m.group(0) != "q" else "z", o))
+        return o
+    try:
+        other = render(stand_in(ctxd.get("customer", {})), stand_in(ctxd.get("event", {})), stand_in(ctxd.get("aggregates", {})))
+    except Exception:
+        other = None  # a template that only works with the real values: the value-based masking below still applies
     if args.out:
         write_text(args.out, out)
     text = BeautifulSoup(out, "html.parser").get_text(" ", strip=True)
+    if other is not None:
+        # Whatever changes when the customer's, the event's and the aggregates' values change came from them, however
+        # the template transformed them (arithmetic, a slice, reverse, join): mask those words.
+        import difflib
+        # words written in the template itself (the copy of an {% if %} branch that showed) stay readable
+        literal = set(re.sub(r"\{[{%#].*?[}%#]\}", " ", BeautifulSoup(html, "html.parser").get_text(" ")).split())
+        mine = text.split(" ")
+        theirs = BeautifulSoup(other, "html.parser").get_text(" ", strip=True).split(" ")
+        for tag, i1, i2, _, _ in difflib.SequenceMatcher(None, mine, theirs, autojunk=False).get_opcodes():
+            if tag != "equal":
+                for i in range(i1, i2):
+                    if mine[i] in literal:
+                        continue
+                    mine[i] = re.sub(r"[^\W_]+(?:[@._+-][^\W_]+)*", "***", mine[i])  # no first letter: it may be all there is
+        text = " ".join(mine)
     # The preview is shown to the user: mask every value from the customer, the event and the aggregates (numbers
     # too), nested values and list items included, whatever their case (a filter such as upper changes it), each word
     # of a multi-word value on its own, and each part of an email address.
