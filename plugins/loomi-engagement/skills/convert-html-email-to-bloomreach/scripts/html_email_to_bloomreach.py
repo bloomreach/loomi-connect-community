@@ -720,7 +720,7 @@ def analyze(path, out_dir, esp_arg=None):
             preheader = restore(re.sub("[\u034f\u200c\u00a0\u2007\u200b\ufeff\\s]+", " ", pre_raw).strip(), tokens)
             break
     # Everything else that's hidden goes, nested inside visible blocks too: it would show in the Visual Builder.
-    hidden_dropped = bee_emit.drop_hidden(body)
+    hidden_dropped = bee_emit.drop_hidden(body, page_bg=body_bg)
     # removing hidden content can join a tag split around it: scan again
     encoded = sorted(set(encoded) | set(hide_decoded_tokens(body, esp, tokens, index)))
     if encoded:

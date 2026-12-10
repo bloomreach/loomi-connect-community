@@ -245,7 +245,7 @@ class HtmlEmailToBloomreachTest(unittest.TestCase):
         self.assertNotIn("*|", html)
         self.assertTrue(rendered["ok"], rendered)
         self.assertEqual(rendered["undefined_references"], [])
-        self.assertIn("Hi A***,", rendered["visible_text_preview"])          # customer values masked
+        self.assertIn("Hi ***,", rendered["visible_text_preview"])           # customer values masked
         self.assertNotIn("Alex", rendered["visible_text_preview"])
         self.assertIn("AUTUMN20", report["hardcoded_codes"])
 
@@ -257,7 +257,8 @@ class HtmlEmailToBloomreachTest(unittest.TestCase):
                 self.assertTrue(plan["ok"], plan)
                 self.assertTrue(rendered["ok"], rendered)
                 self.assertEqual(rendered["leftover_tags"], [])
-                self.assertIn("A***", rendered["visible_text_preview"])
+                self.assertIn("***", rendered["visible_text_preview"])
+                self.assertNotIn("Alex", rendered["visible_text_preview"])
                 for leftover in ("%%", "${", "{{#", "contact.", "%FIRSTNAME%"):
                     self.assertNotIn(leftover, html)
 
@@ -698,6 +699,30 @@ class HtmlEmailToBloomreachTest(unittest.TestCase):
         self.assertIn("Desktop copy", model)  # hidden only on small screens: kept
         self.assertGreaterEqual(report["hidden_elements_dropped"], 20)
 
+    def test_translated_off_screen_and_background_coloured_text_are_dropped(self):
+        """Review of #44: transform:translateX(-9999px), and white text on a white background, got through."""
+        src = ('<html><body style="background:#ffffff"><div style="display:none">Preheader</div><table width="600"><tr><td>'
+               '<p style="transform:translateX(-9999px)">HIDDEN-SHIFT</p><p style="transform:translate(-100vw, 0)">HIDDEN-VW</p>'
+               '<p style="color:#fff">HIDDEN-WHITE</p><p style="color:rgb(255, 255, 255)">HIDDEN-RGB</p>'
+               '<div style="background:#123456"><p style="color:#123456">HIDDEN-ONBLUE</p><p style="color:#fff">On blue</p></div>'
+               '<div style="background:url(https://img.example.com/hero.jpg)"><p style="color:#fff">Over the photo</p></div>'
+               '<table background="https://img.example.com/b.jpg"><tr><td><p style="color:#ffffff">Over the table photo</p></td></tr></table>'
+               '<p style="transform:translateX(10px)">Nudged</p><p>Visible</p>'
+               '<p><a href="*|UNSUB|*">Unsubscribe</a> *|LIST:ADDRESS|*</p></td></tr></table></body></html>')
+        self.analyze(self.fixture("shift.html", src), esp="mailchimp")
+        model = (self.dir / "out/model.json").read_text(encoding="utf-8")
+        for word in ("HIDDEN-SHIFT", "HIDDEN-VW", "HIDDEN-WHITE", "HIDDEN-RGB", "HIDDEN-ONBLUE"):
+            self.assertNotIn(word, model, word)
+        for word in ("On blue", "Over the photo", "Over the table photo", "Nudged", "Visible"):
+            self.assertIn(word, model, word)
+
+    def test_row_name_keeps_a_space_between_heading_and_text(self):
+        src = ('<html><body><table width="600"><tr><td><h1>Voucher check</h1><p>Your code is below</p></td></tr>'
+               '<tr><td><p><a href="*|UNSUB|*">Unsubscribe</a> *|LIST:ADDRESS|*</p></td></tr></table></body></html>')
+        _, result, _, payload, _, _ = self.convert(self.fixture("names.html", src), esp="mailchimp")
+        names = [r["metadata"]["name"] for r in json.loads(payload["nodes"][-1]["design"]["data"]["beefree_template"])["page"]["rows"]]
+        self.assertTrue(any("Voucher check Your code" in n for n in names), names)
+
     def test_sent_copy_detection_variants(self):
         src = ('<html><body><table width="600"><tr><td><p>'
                '<a href="https://shop.example/?ref=jane.doe%40example.com">a</a> '
@@ -743,6 +768,21 @@ class HtmlEmailToBloomreachTest(unittest.TestCase):
         prev = out["visible_text_preview"]
         for v in ("JANE", "Jane", "Doe", "Springfield", "vip-jane", "gold"):
             self.assertNotIn(v, prev)
+
+    def test_render_preview_masks_transformed_values(self):
+        """Review of #44: arithmetic, a slice, reverse and list|join printed values the masking didn't know."""
+        html = self.dir / "e3.html"
+        html.write_text("<p>Total {{ event.total * 2 }} / {{ aggregates.orders + 1 }} / ends {{ customer.phone[-4:] }} / "
+                        "{{ customer.first_name | reverse }} / {{ customer.last_name | list | join('.') }} / "
+                        "{% if customer.tier == 'Gold' %}Gold perks inside{% else %}Standard copy{% endif %}</p>", encoding="utf-8")
+        ctx = self.json_file("ctx3.json", {"customer": {"phone": "+1 555 867 5309", "first_name": "Jane", "last_name": "Doe",
+                                                        "tier": "Gold"},
+                                           "event": {"total": 61.5}, "aggregates": {"orders": 17}})
+        prev = json.loads(self.script("render-check", "--html", html, "--context", ctx).stdout)["visible_text_preview"]
+        for v in ("123.0", "18", "5309", "enaJ", "D.o.e"):
+            self.assertNotIn(v, prev)
+        self.assertIn("Total", prev)
+        self.assertIn("perks inside", prev)  # copy written in the template stays readable
 
     def test_render_preview_masks_address_parts_and_numbers(self):
         """Third review: the local part of an address, and event and aggregate numbers, were shown unmasked."""
