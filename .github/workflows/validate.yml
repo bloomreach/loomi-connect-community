@@ -18,12 +18,13 @@ jobs:
           python-version: "3.12"
       - run: python3 scripts/validate_skills.py
       - run: python3 scripts/build_skill_index.py --check
-      # The Klaviyo converter's build tests need beautifulsoup4 and jinja2, in the venv its own setup creates.
-      - run: python3 plugins/loomi-engagement/skills/convert-klaviyo-email-to-bloomreach/scripts/klaviyo_to_bloomreach.py setup --venv "$RUNNER_TEMP/klaviyo-venv"
-      - run: '"$RUNNER_TEMP/klaviyo-venv/bin/pip" install beautifulsoup4 jinja2'
+      # The email converters' build tests need beautifulsoup4 and jinja2, in the venv the converters' setup creates.
+      # With CI set, those tests fail rather than skip if the venv is missing.
+      - run: python3 plugins/loomi-engagement/skills/convert-html-email-to-bloomreach/scripts/html_email_to_bloomreach.py setup --venv "$RUNNER_TEMP/email-converter-venv"
+      - run: '"$RUNNER_TEMP/email-converter-venv/bin/pip" install beautifulsoup4 jinja2'
       - run: python3 -m unittest discover -s tests -t . -v
         env:
-          KLAVIYO_TEST_VENV: ${{ runner.temp }}/klaviyo-venv
+          EMAIL_CONVERTER_TEST_VENV: ${{ runner.temp }}/email-converter-venv
 
   # Every commit in a PR must be signed off with its author's email. See "Sign-off" in CONTRIBUTING.md.
   sign-off:

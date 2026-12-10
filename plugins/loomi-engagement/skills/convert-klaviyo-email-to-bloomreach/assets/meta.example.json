@@ -6,8 +6,33 @@
   "sender_name": "Brand",
   "sender_email": "hello@example.com",
   "consent_category": "newsletter",
-  "provider": {"type": "global"},
-  "trigger": {"type": "event", "event": "cart_update",
-              "filter": [{"attribute": {"type": "property", "property": "action"},
-                          "constraint": {"type": "string", "operator": "equals", "operands": [{"type": "constant", "value": "add"}]}}]}
+  "provider": {
+    "type": "global"
+  },
+  "trigger": {
+    "type": "event",
+    "event": "cart_update",
+    "filter": [
+      {
+        "attribute": {
+          "type": "property",
+          "property": "action"
+        },
+        "constraint": {
+          "type": "string",
+          "operator": "equals",
+          "operands": [
+            {
+              "type": "constant",
+              "value": "add"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "audience": {
+    "segmentation_id": "<segmentation id from search_segmentations>",
+    "segment": "Newsletter subscribers"
+  }
 }
