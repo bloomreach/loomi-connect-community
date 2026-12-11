@@ -161,6 +161,10 @@ If the skill changes anything:
 3. Declare every write tool the skill can call in **Safety** and in the README **Access** row. That includes tools reached through `search_tools` / `call_tool`, and calls made for retries and fixes.
 4. Before every write, tell the assistant to **show the user exactly what will change and wait for an explicit yes.**
 5. Prefer creating things in a draft or inactive state where the tool supports it.
+6. After a write times out, **read the saved state back before proposing a retry**. A timeout is not a failure: the request may have been applied with only the response lost. List recent objects filtered by creation time for a create, or re-read the object or node for an update. Retry only when the read-back shows the change did not land, and send the identical payload.
+7. Treat a retry as a **new** change. An earlier yes covered one attempt; it does not carry over to a resend, because the project may have moved on and the first attempt may have partly applied. Show what the read-back found, then ask again.
+8. **Never repeat a full rewrite.** A rewrite sends the whole object, so it discards anything changed since the copy was fetched, including edits made in the Bloomreach UI. Fetch the current version, including designs, and send node-level patches for the fields that differ. A patch that sets one field to one value gives the same result whether it runs once or twice; a rewrite does not.
+9. **Read back every node that changed**, list what each read showed, and mark the rest "not checked". Reading one node out of several is not verification, and a write call returning success is not a read-back. An ID from earlier in the session may no longer resolve if the scenario has been edited meanwhile, so re-read the node map rather than trusting a stored ID.
 
 A **read-only** skill never writes, even if the user asks it to fix something it found. It hands the change to the user, or to a skill marked `writes`.
 

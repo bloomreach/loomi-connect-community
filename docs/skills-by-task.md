@@ -210,3 +210,4 @@ Ask it in your own words, for example *"how many people bought twice last month?
 - **Discovery changes go live immediately**, so test big ranking changes with an A/B test first.
 - **Impact figures are estimates.** Skills show their working and assumptions so you can sense-check them.
 - **Data usually lags by about two days.** "Last 7 days" usually ends two days ago.
+- **A little preparation saves a lot of rework.** [working-with-loomi-connect.md](working-with-loomi-connect.md) has a briefing template, the questions worth settling before a build, and what to ask for so numbers stay traceable.
