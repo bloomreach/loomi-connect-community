@@ -1083,10 +1083,12 @@ class Translator:
                 negate, jop = op == "!=", "==" if op in ("=", "!=") else op
                 if re.fullmatch(r"-?\d+(\.\d+)?", val):
                     # compare as numbers ("18" from the field equals 18); a blank or non-numeric value ("abc")
-                    # never matches, because float(none) gives none for it instead of 0.0
+                    # never matches, because float(none) gives none for it instead of 0.0. default(none) comes first:
+                    # float() on a field the customer doesn't have at all raises UndefinedError and the email won't render
                     # "<" is written as ">" with the sides swapped: a "<" in the copy could be read as an HTML tag
-                    cmp = f"{val} {jop.replace('<', '>')} {expr} | float(none)" if "<" in jop else f"{expr} | float(none) {jop} {val}"
-                    expr = f"({expr} | float(none) is not none and {cmp})"
+                    num = f"{expr} | default(none) | float(none)"
+                    cmp = f"{val} {jop.replace('<', '>')} {num}" if "<" in jop else f"{num} {jop} {val}"
+                    expr = f"({num} is not none and {cmp})"
                 else:
                     lit = "'" + val.strip("'\"").replace("'", "\\'") + "'"
                     expr = f"{lit} {jop.replace('<', '>')} {expr}" if "<" in jop else f"{expr} {jop} {lit}"
