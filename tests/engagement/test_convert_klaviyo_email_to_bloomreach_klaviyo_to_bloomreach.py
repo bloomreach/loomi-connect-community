@@ -192,6 +192,20 @@ class KlaviyoToBloomreachTest(unittest.TestCase):
             self.assertTrue(any("hidden in the export" in e or "isn't in the export as plain text" in e
                                 for e in result["errors"]), result["errors"])
 
+    def test_text_on_a_class_background_is_kept(self):
+        """Review of the polish PR: a background from a Klaviyo <style> rule wasn't seen, so white text on it was removed."""
+        src = self.export_with(' <span class="dark"><span style="color:#ffffff">KEEP-ON-DARK</span></span>'
+                               ' <span class="fade"><span style="color:#ffffff">KEEP-ON-GRADIENT</span></span>'
+                               ' <span style="color:#ffffff">DROP-ON-PAGE</span>')
+        src = src.replace("<html>", "<html><head><style>.dark{background-color:#000} "
+                                    ".fade{background-image:linear-gradient(#fff,#000)}</style></head>", 1)
+        result, html = self.convert_src(src)
+        self.assertIn("KEEP-ON-DARK", html)
+        self.assertIn("KEEP-ON-GRADIENT", html)
+        self.assertNotIn("DROP-ON-PAGE", html)
+        self.assertNotIn("data-br-rule-background", html)
+        self.assertTrue(any("DROP-ON-PAGE" in w for w in result["warnings"]), result["warnings"])
+
     def test_style_rules_that_hide_are_applied(self):
         """Third review: Klaviyo's <style> rules were never applied, so a class rule could hide text that then shipped."""
         src = self.export_with(' <span class="hid1">HIDDEN-ONE</span> <span class="hid2" style="display:inline">HIDDEN-TWO</span>'
