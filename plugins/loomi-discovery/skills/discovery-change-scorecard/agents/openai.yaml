@@ -1,0 +1,5 @@
+interface:
+  display_name: "Discovery Change Scorecard"
+  short_description: "Which recent Discovery rule, synonym and redirect changes helped or hurt, against the site trend"
+policy:
+  allow_implicit_invocation: true

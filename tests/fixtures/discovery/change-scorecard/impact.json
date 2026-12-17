@@ -1,0 +1,385 @@
+{
+ "success": true,
+ "data": {
+  "merchant": "example",
+  "total": 11,
+  "page": 1,
+  "rows": [
+   {
+    "rule_id": "9001",
+    "rule_type": "ranking",
+    "display_name": "boots boost",
+    "rule_name": "boots boost",
+    "applies_to": "query",
+    "values": [
+     "boots"
+    ],
+    "value_count": 1,
+    "rule_scope": "global",
+    "change_kind": "new",
+    "status": "ok",
+    "warnings": [
+     "NEXT_WINDOW_PARTIAL"
+    ],
+    "metrics": {
+     "visits": 2000,
+     "conversions": 60,
+     "revenue": 6000,
+     "prev_visits": 2000,
+     "prev_conversions": 120,
+     "prev_revenue": 12000,
+     "product_page_views": 2000,
+     "prev_product_page_views": 2000,
+     "bounce_rate": 30.0,
+     "prev_bounce_rate": 30.0,
+     "conversion_rate": 3.0
+    },
+    "previous_start_date": "2026-10-01",
+    "previous_end_date": "2026-10-30",
+    "next_start_date": "2026-11-01",
+    "next_end_date": "2026-11-30",
+    "anchor_date": "2026-10-31",
+    "effective_days": 30,
+    "days_tracked": 30
+   },
+   {
+    "rule_id": "9002",
+    "rule_type": "synonym",
+    "display_name": "trainers -> sneakers",
+    "rule_name": "trainers -> sneakers",
+    "applies_to": "query",
+    "values": [
+     "trainers"
+    ],
+    "value_count": 1,
+    "rule_scope": "global",
+    "change_kind": "new",
+    "status": "ok",
+    "warnings": [
+     "NEXT_WINDOW_PARTIAL"
+    ],
+    "metrics": {
+     "visits": 2000,
+     "conversions": 140,
+     "revenue": 14000,
+     "prev_visits": 2000,
+     "prev_conversions": 80,
+     "prev_revenue": 8000,
+     "product_page_views": 2000,
+     "prev_product_page_views": 2000,
+     "bounce_rate": 30.0,
+     "prev_bounce_rate": 30.0,
+     "conversion_rate": 7.000000000000001
+    },
+    "previous_start_date": "2026-10-01",
+    "previous_end_date": "2026-10-30",
+    "next_start_date": "2026-11-01",
+    "next_end_date": "2026-11-30",
+    "anchor_date": "2026-10-31",
+    "effective_days": 30,
+    "days_tracked": 30
+   },
+   {
+    "rule_id": "9003",
+    "rule_type": "ranking",
+    "display_name": "jacket",
+    "rule_name": "jacket",
+    "applies_to": "query",
+    "values": [
+     "jacket"
+    ],
+    "value_count": 1,
+    "rule_scope": "global",
+    "change_kind": "new",
+    "status": "ok",
+    "warnings": [
+     "NEXT_WINDOW_PARTIAL"
+    ],
+    "metrics": {
+     "visits": 210,
+     "conversions": 10,
+     "revenue": 480,
+     "prev_visits": 220,
+     "prev_conversions": 20,
+     "prev_revenue": 1130,
+     "product_page_views": 210,
+     "prev_product_page_views": 220,
+     "bounce_rate": 30.0,
+     "prev_bounce_rate": 30.0,
+     "conversion_rate": 4.761904761904762
+    },
+    "previous_start_date": "2026-10-01",
+    "previous_end_date": "2026-10-30",
+    "next_start_date": "2026-11-01",
+    "next_end_date": "2026-11-30",
+    "anchor_date": "2026-10-31",
+    "effective_days": 30,
+    "days_tracked": 30
+   },
+   {
+    "rule_id": "9004",
+    "rule_type": "ranking",
+    "display_name": "scarf",
+    "rule_name": "scarf",
+    "applies_to": "query",
+    "values": [
+     "scarf"
+    ],
+    "value_count": 1,
+    "rule_scope": "global",
+    "change_kind": "new",
+    "status": "ok",
+    "warnings": [
+     "NEXT_WINDOW_PARTIAL"
+    ],
+    "metrics": {
+     "visits": 1500,
+     "conversions": 60,
+     "revenue": 3000,
+     "prev_visits": 1500,
+     "prev_conversions": 62,
+     "prev_revenue": 3100,
+     "product_page_views": 1500,
+     "prev_product_page_views": 1500,
+     "bounce_rate": 30.0,
+     "prev_bounce_rate": 30.0,
+     "conversion_rate": 4.0
+    },
+    "previous_start_date": "2026-10-01",
+    "previous_end_date": "2026-10-30",
+    "next_start_date": "2026-11-01",
+    "next_end_date": "2026-11-30",
+    "anchor_date": "2026-10-31",
+    "effective_days": 30,
+    "days_tracked": 30
+   },
+   {
+    "rule_id": "9005",
+    "rule_type": "synonym",
+    "display_name": "tiara -> headbands",
+    "rule_name": "tiara -> headbands",
+    "applies_to": "query",
+    "values": [
+     "tiara"
+    ],
+    "value_count": 1,
+    "rule_scope": "global",
+    "change_kind": "new",
+    "status": "ok",
+    "warnings": [
+     "NEXT_WINDOW_PARTIAL"
+    ],
+    "metrics": {
+     "visits": 1100,
+     "conversions": 0,
+     "revenue": 0,
+     "prev_visits": 1150,
+     "prev_conversions": 0,
+     "prev_revenue": 0,
+     "product_page_views": 0,
+     "prev_product_page_views": 0,
+     "bounce_rate": 100.0,
+     "prev_bounce_rate": 100.0,
+     "conversion_rate": 0.0
+    },
+    "previous_start_date": "2026-10-01",
+    "previous_end_date": "2026-10-30",
+    "next_start_date": "2026-11-01",
+    "next_end_date": "2026-11-30",
+    "anchor_date": "2026-10-31",
+    "effective_days": 30,
+    "days_tracked": 30
+   },
+   {
+    "rule_id": "9005",
+    "rule_type": "redirect",
+    "display_name": "tiara",
+    "rule_name": "tiara",
+    "applies_to": "query",
+    "values": [
+     "tiara"
+    ],
+    "value_count": 1,
+    "rule_scope": "global",
+    "change_kind": "new",
+    "status": "ok",
+    "warnings": [
+     "NEXT_WINDOW_PARTIAL"
+    ],
+    "metrics": {
+     "visits": 0,
+     "conversions": 0,
+     "revenue": 0,
+     "prev_visits": 0,
+     "prev_conversions": 0,
+     "prev_revenue": 0,
+     "product_page_views": 0,
+     "prev_product_page_views": 0,
+     "bounce_rate": 30.0,
+     "prev_bounce_rate": 30.0,
+     "conversion_rate": null
+    },
+    "previous_start_date": "2026-10-01",
+    "previous_end_date": "2026-10-30",
+    "next_start_date": "2026-11-01",
+    "next_end_date": "2026-11-30",
+    "anchor_date": "2026-10-31",
+    "effective_days": 30,
+    "days_tracked": 30,
+    "rule_target": "https://shop.example.com/c/sparkle?utm=x"
+   },
+   {
+    "rule_id": "9007",
+    "rule_type": "ranking",
+    "display_name": "blue sneakers size 10",
+    "rule_name": "blue sneakers size 10",
+    "applies_to": "query",
+    "values": [
+     "blue sneakers size 10"
+    ],
+    "value_count": 1,
+    "rule_scope": "global",
+    "change_kind": "new",
+    "status": "ok",
+    "warnings": [
+     "NEXT_WINDOW_PARTIAL"
+    ],
+    "metrics": {
+     "visits": 0,
+     "conversions": 0,
+     "revenue": 0,
+     "prev_visits": 0,
+     "prev_conversions": 0,
+     "prev_revenue": 0,
+     "product_page_views": 0,
+     "prev_product_page_views": 0,
+     "bounce_rate": 30.0,
+     "prev_bounce_rate": 30.0,
+     "conversion_rate": null
+    },
+    "previous_start_date": "2026-10-01",
+    "previous_end_date": "2026-10-30",
+    "next_start_date": "2026-11-01",
+    "next_end_date": "2026-11-30",
+    "anchor_date": "2026-10-31",
+    "effective_days": 30,
+    "days_tracked": 30
+   },
+   {
+    "rule_id": "9008",
+    "rule_type": "ranking",
+    "display_name": "kids tops",
+    "rule_name": "kids tops",
+    "applies_to": "category",
+    "values": [
+     "30100",
+     "30110",
+     "30120",
+     "30130"
+    ],
+    "value_count": 4,
+    "rule_scope": "global",
+    "change_kind": "new",
+    "status": "ok",
+    "warnings": [
+     "NEXT_WINDOW_PARTIAL"
+    ],
+    "metrics": {
+     "visits": 900,
+     "conversions": 40,
+     "revenue": 2000,
+     "prev_visits": 900,
+     "prev_conversions": 40,
+     "prev_revenue": 2000,
+     "product_page_views": 900,
+     "prev_product_page_views": 900,
+     "bounce_rate": 30.0,
+     "prev_bounce_rate": 30.0,
+     "conversion_rate": 4.444444444444445
+    },
+    "previous_start_date": "2026-10-01",
+    "previous_end_date": "2026-10-30",
+    "next_start_date": "2026-11-01",
+    "next_end_date": "2026-11-30",
+    "anchor_date": "2026-10-31",
+    "effective_days": 30,
+    "days_tracked": 30
+   },
+   {
+    "rule_id": "9009",
+    "rule_type": "ranking",
+    "display_name": "new rule",
+    "rule_name": "new rule",
+    "applies_to": "query",
+    "values": [
+     "hats"
+    ],
+    "value_count": 1,
+    "rule_scope": "global",
+    "change_kind": "new",
+    "status": "not_measurable",
+    "warnings": [
+     "NEXT_WINDOW_PARTIAL"
+    ],
+    "metrics": {
+     "visits": 10,
+     "conversions": 0,
+     "revenue": 0,
+     "prev_visits": 0,
+     "prev_conversions": 0,
+     "prev_revenue": 0,
+     "product_page_views": 10,
+     "prev_product_page_views": 0,
+     "bounce_rate": 30.0,
+     "prev_bounce_rate": 30.0,
+     "conversion_rate": 0.0
+    },
+    "previous_start_date": "2026-10-01",
+    "previous_end_date": "2026-10-30",
+    "next_start_date": "2026-11-01",
+    "next_end_date": "2026-11-30",
+    "anchor_date": "2026-10-31",
+    "effective_days": 30,
+    "days_tracked": 30
+   },
+   {
+    "rule_id": "9010",
+    "rule_type": "ranking",
+    "display_name": "late rule",
+    "rule_name": "late rule",
+    "applies_to": "query",
+    "values": [
+     "gloves"
+    ],
+    "value_count": 1,
+    "rule_scope": "global",
+    "change_kind": "new",
+    "status": "ok",
+    "warnings": [
+     "NEXT_WINDOW_PARTIAL"
+    ],
+    "metrics": {
+     "visits": 500,
+     "conversions": 40,
+     "revenue": 2000,
+     "prev_visits": 500,
+     "prev_conversions": 40,
+     "prev_revenue": 2000,
+     "product_page_views": 500,
+     "prev_product_page_views": 500,
+     "bounce_rate": 30.0,
+     "prev_bounce_rate": 30.0,
+     "conversion_rate": 8.0
+    },
+    "previous_start_date": "2026-10-01",
+    "previous_end_date": "2026-10-30",
+    "next_start_date": "2026-11-01",
+    "next_end_date": "2026-11-30",
+    "anchor_date": "2026-10-31",
+    "effective_days": 4,
+    "days_tracked": 30
+   }
+  ]
+ },
+ "error": null
+}

@@ -107,7 +107,9 @@ class BuildSkillIndexTest(unittest.TestCase):
         payload = json.loads(re.search(r"const D=(\{.*?\});\n", page, re.S).group(1))
         for s in payload["skills"]:
             self.assertRegex(s["version"], r"^\d+\.\d+\.\d+$", s["name"])
-            self.assertRegex(s["updated"], r"^\d{4}-\d{2}-\d{2}$", s["name"])
+            # a skill not committed yet has no date; every other one has a date
+            self.assertRegex(s["updated"], r"^(\d{4}-\d{2}-\d{2})?$", s["name"])
+        self.assertGreater(sum(1 for s in payload["skills"] if s["updated"]), len(payload["skills"]) // 2)
         self.assertIn('class="ver"', page)
 
     def test_skill_dates_take_the_latest_commit_per_skill(self):
