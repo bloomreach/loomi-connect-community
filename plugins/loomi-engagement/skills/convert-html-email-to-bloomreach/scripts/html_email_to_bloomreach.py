@@ -720,7 +720,8 @@ def analyze(path, out_dir, esp_arg=None):
             preheader = restore(re.sub("[\u034f\u200c\u00a0\u2007\u200b\ufeff\\s]+", " ", pre_raw).strip(), tokens)
             break
     # Everything else that's hidden goes, nested inside visible blocks too: it would show in the Visual Builder.
-    hidden_dropped = bee_emit.drop_hidden(body)
+    colour_hidden = []
+    hidden_dropped = bee_emit.drop_hidden(body, page_bg=body_bg, removed_text=colour_hidden)
     # removing hidden content can join a tag split around it: scan again
     encoded = sorted(set(encoded) | set(hide_decoded_tokens(body, esp, tokens, index)))
     if encoded:
@@ -760,6 +761,7 @@ def analyze(path, out_dir, esp_arg=None):
     model_json = json.dumps(rows, ensure_ascii=False)
     model = {"source": os.path.basename(path), "esp": esp, "width": width, "body_background": body_bg, "link_color": link_color,
              "head_rules": rules, "rows": rows, "default_font": default_font, "tokens": tokens, "encoded_tokens": encoded,
+             "colour_hidden_text": [restore(t, tokens) for t in colour_hidden],
              "preheader_in_source": preheader}
     os.makedirs(out_dir, exist_ok=True)
     bee_emit.write_text(os.path.join(out_dir, "model.json"), json.dumps(model, indent=1, ensure_ascii=False))
