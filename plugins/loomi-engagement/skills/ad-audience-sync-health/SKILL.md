@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Engagement). Python 3 is optional, for the bundled script.
 metadata:
   author: bloomreach
-  version: "0.1.0"
+  version: "0.1.1"
   products: engagement
   access: read-only
 ---
@@ -67,7 +67,7 @@ If the user named a project, use it. Otherwise call `list_cloud_organizations`, 
 
 1. `search_scenarios` (`archived=false`, page with `limit` and `offset`), saved. Note each scenario's status.
 2. Fetch each candidate scenario by `scenario_id` (no designs needed) and save it. Candidates: scenarios whose names mention ads, audience, retargeting, Facebook, Meta, Google, lookalike or paid; then the rest if there are 40 or fewer. On larger projects say how many you checked.
-3. A step is an ad-audience step if it isn't a trigger, wait, logic, message, webhook, property or weblayer node and either mentions an ads integration's ID or has a type that matches `ad_node_words`. These node types weren't seen live, so **show the user each match** and say how it was matched.
+3. A step is an ad-audience step if it isn't a trigger, wait, logic, message, webhook, property or weblayer node and either mentions an ads integration's ID or has a type that matches `ad_node_words`. For native `add-to-ads-audience` steps read `operation`. Both `add_customers` and `remove_customers` use this type (seen on a live project, 2026-12-16). Other matches are heuristic, so **show the user each match** and say how it was matched.
 4. Its audience is the condition and segmentation-fork nodes on the path back to the trigger. Note each segmentation they use, and any consent condition.
 
 ### 4. Read external segments and segmentations
@@ -81,7 +81,7 @@ If the user named a project, use it. Otherwise call `list_cloud_organizations`, 
 
 ### 6. Size the audiences and get sync times
 
-- **Size:** for each audience segment, one aggregate EQL count (`customers matching` the segment, grouped by a low-cardinality property), estimated first. Before the first query, tell the user how many you plan to run. Skip any rated `very_high` and say so.
+- **Size:** skip removal steps. For each audience segment, one aggregate EQL count (`customers matching` the segment, grouped by a low-cardinality property), estimated first. Before the first query, tell the user how many you plan to run. Skip any rated `very_high` and say so.
 - **Last sync:** no tool returns it. Ask the user for the date from the ad platform (or a sync log) for the audiences they care about; otherwise the report says "sync time unknown". For a scenario on a repeated trigger, its schedule is how often it should sync.
 
 ### 7. Build the report
@@ -92,16 +92,19 @@ If you can run Python:
 python3 <this skill's folder>/scripts/ad_audience_health.py --integrations integrations.json --consent-settings consent.json --scenario scenario_<id>.json --external external.json --segmentations segmentations.json --segmentation-detail segmentation_<id>.json --autosegments autosegments.json --autosegment-detail autosegment_<id>.json --size <key>=<count or saved EQL .json> --last-sync <key>=<YYYY-MM-DD> --today <YYYY-MM-DD> --out ad-audiences.json
 ```
 
-Repeat `--scenario`, `--segmentation-detail`, `--autosegment-detail`, `--size` and `--last-sync` as needed. A key is an external segment's ID or name, or `<scenario id>:<node id>` for an ad-audience step. Add `--denied <tool>` for any tool that returned HTTP 403. The script applies the thresholds in [references/rules.json](references/rules.json): `stale_sync_days`, `platform_min_sizes` and `default_min_size` (rules of thumb; platforms count matched users, which are fewer than those sent), `failing_statuses` and `stale_autosegment_days`. Findings on a live scenario are raised to high.
+Repeat `--scenario`, `--segmentation-detail`, `--autosegment-detail`, `--size` and `--last-sync` as needed. A key is an external segment's ID or name, or `<scenario id>:<node id>` for an ad-audience step. Add `--denied <tool>` for any tool that returned HTTP 403. The script applies the thresholds in [references/rules.json](references/rules.json): `stale_sync_days`, `platform_min_sizes` and `default_min_size` (rules of thumb; platforms count matched users, which are fewer than those sent), `failing_statuses` and `stale_autosegment_days`. On a live scenario most findings that stop an audience from working are raised to high; `review_removal` and `no_audience_filter` stay low.
 
-By hand: compare each last sync with today, each size with the platform minimum, and each source segmentation with the archived list; group audiences by destination and source to find duplicates; check each source for a consent condition on the advertising category.
+By hand: separate removals first, and follow the connections back from each one to a trigger. For every step compare the last sync with today and the source segmentation with the archived list. For the steps that aren't removals, also compare each size with the platform minimum, group audiences by destination and source to find duplicates, and check each source for a consent condition on the advertising category.
 
 ### 8. Recommend
 
-- **No advertising consent:** add the advertising consent condition to the segment or the scenario path (hand off to `engagement-segment-builder` for the segment) and check with whoever owns privacy; don't send it until then.
+- **Removal (`review_removal`):** label the step as a removal. Check with the owner whether a customer who has opted out can still reach it, whether a trigger that leads to it is switched on, and whether the step itself can run. A consent reference alone cannot tell you which branch runs. Keep stale sync and source findings. Skip upload size, duplicate and missing advertising consent advice. If the operation is unclear, confirm it before recommending changes. Before you suggest restoring, repointing or restarting a removal, check that only customers who were added to that audience before would reach it, and that it isn't a one-off that already finished.
+- **Removal nothing leads to (`removal_not_connected`):** the step is on the canvas, but no connection reaches it from a trigger, so it never runs. Don't suggest simply connecting it: first check who would arrive, and that a condition lets through only customers who were added to that audience before. Otherwise the first run can send a removal for everyone else. If the step is a leftover, suggest removing it.
+- **Removal that needs consent (`removal_needs_consent`):** the step has a `consent_category` and not `general_consent: true`, so it doesn't run for a customer who withdrew that consent, the person it most needs to remove. Recommend that the owner and whoever owns privacy review sending this removal under general consent, but first check that a condition lets through only customers who were added to that audience before. Otherwise the change sends the ad platform identifiers of people who never consented. Never suggest the same for an addition.
+- **No advertising consent:** add the advertising consent condition to the segment or the scenario path (hand off to `engagement-segment-builder` for the segment) and check with whoever owns privacy; don't send it until then. If a removal uses the same segment or path, put the condition only on the addition's branch: otherwise customers who opt out no longer reach the removal.
 - **Archived or missing source:** restore the segment or point the step at a live one before the next sync.
 - **Empty or tiny:** widen the audience, merge it with a similar one, or stop syncing it; a tiny audience won't serve and can reveal who is in it.
-- **Duplicate:** keep one sync per destination and source.
+- **Duplicate:** confirm the same operation and target audience before suggesting consolidation. Keep complementary add and remove steps.
 - **Stale or failing:** reconnect the integration or restart the scenario in the Engagement UI, then check the platform's audience.
 - **Autosegments:** rerun or archive failed and stale ones; archive unused ones after checking with their owner.
 

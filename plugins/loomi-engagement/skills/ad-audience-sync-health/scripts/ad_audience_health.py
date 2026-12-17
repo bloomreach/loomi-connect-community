@@ -384,6 +384,12 @@ def main():
                     dest = ads_integrations[integ[0]]["type"] or ads_integrations[integ[0]]["name"]
                 else:
                     dest = ntype
+                # The native node type says "add" even for removals.
+                operation = n.get("operation") if ntype == "add-to-ads-audience" else None
+                if operation not in ("add_customers", "remove_customers"):
+                    operation = None
+                # A consent category on the removal itself decides who it runs for, whatever the path does.
+                step_consent = (n.get("consent_category") or None) if operation == "remove_customers" and not n.get("general_consent") else None
                 # walk back to the trigger for the audience
                 seen, stack, path_nodes = set(), [nid], []
                 while stack:
@@ -395,6 +401,11 @@ def main():
                             if src in nodes:
                                 path_nodes.append(nodes[src])
                 path_nodes.sort(key=lambda p: str(p.get("id")))
+                # Known only when the saved scenario has its trigger and connections.
+                has_trigger = any(str(x.get("type") or "").endswith("-trigger") for x in nodes.values())
+                connected = None
+                if has_trigger and isinstance(sc.get("connections"), list):
+                    connected = any(str(p.get("type") or "").endswith("-trigger") for p in path_nodes)
                 srcs, crefs = set(), set()
                 for p in path_nodes + [n]:
                     srcs |= segmentation_refs(p)
@@ -404,6 +415,7 @@ def main():
                         crefs |= set(segs[s]["consent"])
                 key = f"{sid}:{nid}"
                 audiences.append({"kind": "ad_audience_step", "key": key, "name": f"{sc.get('name') or sid} / {n.get('name') or ntype}",
+                                  "operation": operation, "step_consent": step_consent, "connected": connected,
                                   "destination": dest, "status": sc.get("status"), "last_sync": syncs.get(key),
                                   "size": sizes.get(key), "live": live, "sources": sorted(srcs), "source_link": "scenario path",
                                   "consent": sorted(crefs), "has_path_filter": any(p.get("customer_filter") for p in path_nodes) or bool(srcs),
@@ -424,7 +436,17 @@ def main():
         else:
             au["days_since_sync"] = None
             f.append(("low", "sync_time_unknown", "No last sync time: the tool doesn't return one; get it from the platform or a --last-sync value."))
-        if au["size"] is not None:
+        removal = au.get("operation") == "remove_customers"
+        if removal:
+            f.append(("low", "review_removal", "Check whether customers can still reach this removal after opting out. "
+                      "Check the path and the step's own settings with the owner."))
+            if au.get("connected") is False:
+                f.append((hi, "removal_not_connected", "No connection leads from a trigger to this removal, so it never runs: "
+                          "nobody is removed here."))
+            if au.get("step_consent"):
+                f.append((hi, "removal_needs_consent", f"This removal has its own consent category ('{au['step_consent']}'), so it's "
+                          "skipped for customers without that consent: someone who opts out can stay in the platform's audience."))
+        if au["size"] is not None and not removal:
             floor, platform = min_size(au["destination"])
             au["min_size_rule_of_thumb"] = floor
             if au["size"] == 0:
@@ -441,7 +463,7 @@ def main():
                 f.append(("high", "source_archived", f"Source segmentation '{segs[s]['name']}' is archived."))
         if au["kind"] == "external_segment" and not au["sources"] and segs:
             f.append(("low", "no_linked_segmentation", "No segmentation with this name was found; check how it's used in campaigns."))
-        if uses_consent:
+        if uses_consent and not removal:
             if au["kind"] == "external_segment":
                 refs = set()
                 for s in au["sources"]:
@@ -453,12 +475,18 @@ def main():
             elif not consent_ok(au["consent"] or []):
                 f.append((hi, "no_ad_consent", "Nothing on the path to this step filters on advertising consent."))
         if au["kind"] == "ad_audience_step" and not au.get("has_path_filter"):
-            f.append(("low", "no_audience_filter", "No condition or segment on the path: everyone the trigger reaches is sent."))
+            if not removal:
+                f.append(("low", "no_audience_filter", "No condition or segment on the path: everyone the trigger reaches is sent."))
+            elif au.get("connected"):
+                f.append(("low", "no_audience_filter", "No condition or segment on the path: nothing before this removal checks "
+                          "that a customer was added to the audience."))
         au["findings"] = f
 
     # Duplicates: same destination and same source
     groups = {}
     for au in audiences:
+        if au.get("operation") == "remove_customers":
+            continue
         if au["destination"] and au["sources"]:
             groups.setdefault((str(au["destination"]).lower(), tuple(au["sources"])), []).append(au)
         elif au["destination"] and au["name"] and au["kind"] == "external_segment":
