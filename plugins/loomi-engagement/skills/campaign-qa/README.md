@@ -6,7 +6,7 @@ Pre-send QA for one standalone Bloomreach Engagement email or SMS/MMS campaign. 
 |---|---|
 | **Products** | Engagement |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_cloud_organizations`, `list_projects`, `search_email_campaigns`, `search_sms_campaigns`, `get_event_schema`, `get_customer_property_schema`, `search_aggregates`, `search_catalogs`, `search_recommendations`, `search_segmentations`, `list_project_variables`, `get_consent_settings`, `get_frequency_policies`, `list_customers`, `get_customer_properties` |
+| **Loomi Connect tools** | `list_cloud_organizations`, `list_projects`, `search_email_campaigns`, `search_sms_campaigns`, `get_event_schema`, `get_customer_property_schema`, `search_aggregates`, `search_catalogs`, `search_recommendations`, `search_segmentations`, `list_project_variables`, `get_consent_settings`, `get_frequency_policies`, `list_customers`, `get_customer_properties`, `search_email_blocks`, `search_snippets` |
 | **Other requirements** | Python 3 for `scripts/message_checks.py` (standard library only). Live link checks need a web-fetch or browser tool. |
 | **Tested with** | Claude Code |
 | **Maintainer** | @bloomreach |

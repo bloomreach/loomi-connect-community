@@ -6,7 +6,7 @@ Pre-launch QA for one Bloomreach Engagement scenario. It checks every email, SMS
 |---|---|
 | **Products** | Engagement |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_cloud_organizations`, `list_projects`, `search_scenarios`, `search_scenario_nodes`*, `get_event_schema`, `get_customer_property_schema`, `get_mapping`, `search_aggregates`, `search_catalogs`, `search_recommendations`, `get_consent_settings`*, `list_customers`, `get_customer_properties`, `list_customer_events` (* found with `search_tools` and run with `call_tool`) |
+| **Loomi Connect tools** | `list_cloud_organizations`, `list_projects`, `search_scenarios`, `search_scenario_nodes`*, `get_event_schema`, `get_customer_property_schema`, `get_mapping`, `search_aggregates`, `search_catalogs`, `search_recommendations`, `get_consent_settings`*, `list_customers`, `get_customer_properties`, `list_customer_events`, `search_email_blocks`, `search_snippets` (* found with `search_tools` and run with `call_tool`) |
 | **Other requirements** | Python 3 for `scripts/message_checks.py` (standard library only). Live link checks need a web-fetch or browser tool. |
 | **Tested with** | claude.ai, against a Bloomreach demo project (staging), 3-email welcome scenario |
 | **Maintainer** | @jeffbird13-bloomreach |

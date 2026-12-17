@@ -124,6 +124,83 @@ class MessageChecksTest(unittest.TestCase):
         self.assertIn(("nitpick", "preheader_repeats_subject"), b)
         self.assertNotIn(("blocker", "unsubscribe_missing"), b)
 
+    def test_unsubscribe_in_an_included_block(self):
+        # An include may be just a header. Verification is required before clearing the blocker.
+        copy = "<p>" + "Ordinary copy about jackets and boots. " * 4 + "</p>"
+        cases = {
+            "{{ block('footer_block_id') }}": ("blocker", "unsubscribe_unverified"),
+            '{{- snippet("legal_footer", {"lang": "en"}) -}}': ("blocker", "unsubscribe_unverified"),
+            "{{ block('header') }}{{ block('footer') }}{{ block('header') }}": ("blocker", "unsubscribe_unverified"),
+            "{{ block('header') }}<a href='{{ email.unsubscribe }}'>Leave</a>": None,
+            "{{ block(dynamic_id) }}": ("blocker", "unsubscribe_missing"),
+            "{# {{ block('footer_block_id') }} #}": ("blocker", "unsubscribe_missing"),
+            "<!-- {{ block('footer_block_id') }} -->": ("blocker", "unsubscribe_missing"),
+            "<p>Footer goes here: block('footer_block_id')</p>": ("blocker", "unsubscribe_missing"),
+            "": ("blocker", "unsubscribe_missing"),
+            # A commented-out link isn't a link.
+            '<!-- <a href="{{ email.unsubscribe }}">Unsubscribe</a> -->': ("blocker", "unsubscribe_missing"),
+            '{# <a href="https://www.acme-outdoors.test/unsubscribe">Unsubscribe</a> #}': ("blocker", "unsubscribe_missing"),
+            '<!--[if mso]><![endif]--><a href="{{ consent.page }}">Preferences</a>': None,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "block.json"
+            for footer, expected in cases.items():
+                data = {"_id": "1", "name": "Block", "schedule": {"type": "now"}, "consent_category": "newsletter",
+                        "frequency_policy": "Default", "design": {"type": "beefree", "data": {
+                            "jinja_html": copy + footer, "subject": "Jackets are back", "preheader": "New season",
+                            "sender_name": "Acme", "sender_email": "news@acme-outdoors.test"}}}
+                path.write_text(json.dumps(data), encoding="utf-8")
+                _, out = run(path)
+                unsub = {c for c in checks(out, "Block") if c[1].startswith("unsubscribe")}
+                self.assertEqual(unsub, {expected} if expected else set(), footer)
+                if expected:
+                    self.assertEqual(out["verdict_before_link_checks"], "NO-GO", footer)
+                if expected and expected[1] == "unsubscribe_unverified":
+                    finding = next(f for f in out["messages"][0]["findings"] if f["check"] == expected[1])
+                    if "header" in footer:
+                        self.assertEqual(finding["message"].count("block('header')"), 1)
+                        self.assertIn("block('footer')", finding["message"])
+                    else:
+                        self.assertIn("snippet('legal_footer')" if "snippet" in footer else "block('footer_block_id')",
+                                      finding["message"])
+                    msg = next(f for f in out["messages"][0]["findings"] if f["check"] == "address_not_found")
+                    self.assertIn("included", msg["message"], footer)
+
+    def test_canada_contact_in_an_included_block(self):
+        copy = "<p>" + "Ordinary copy about jackets and boots. " * 4 + "</p>"
+        unsub = '<a href="{{ email.unsubscribe }}">Leave</a>'
+        cases = {
+            "{{ block('footer_block_id') }}": "casl_contact_unverified",
+            '{{ snippet("legal_footer") }}': "casl_contact_unverified",
+            # Digits in an ID or a parameter aren't a phone number.
+            "{{ block('b1000000000000000000000a') }}": "casl_contact_unverified",
+            '{{ snippet("legal_footer", {"ref": "20261217 000001"}) }}': "casl_contact_unverified",
+            '{{ snippet("legal_footer", {"a": {"b": {"c": 1}}, "ref": "202612170001"})|safe }}': "casl_contact_unverified",
+            "{{ block('header') }}<p>Call +1 416 555 0100</p>": None,
+            "": "casl_contact",
+            "{# {{ block('footer_block_id') }} #}": "casl_contact",
+            # A commented-out contact isn't a contact.
+            '<!-- <a href="mailto:help@acme-outdoors.test">Write to us</a> -->': "casl_contact",
+            '{# <a href="https://www.acme-outdoors.test/contact">Contact us</a> #}': "casl_contact",
+            "{# Call +1 416 555 0100 #}": "casl_contact",
+            "{{ block('header') }}<a href='https://www.acme-outdoors.test/contact'>Contact us</a>": None,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "block.json"
+            for footer, expected in cases.items():
+                data = {"_id": "1", "name": "Block", "schedule": {"type": "now"}, "consent_category": "newsletter",
+                        "frequency_policy": "Default", "design": {"type": "beefree", "data": {
+                            "jinja_html": copy + unsub + footer, "subject": "Jackets are back", "preheader": "New season",
+                            "sender_name": "Acme", "sender_email": "news@acme-outdoors.test"}}}
+                path.write_text(json.dumps(data), encoding="utf-8")
+                _, out = run(path, "--regions", "CA")
+                casl = {c for c in checks(out, "Block") if c[1].startswith("casl")}
+                self.assertEqual(casl, {("blocker", expected)} if expected else set(), footer)
+                if expected == "casl_contact_unverified":
+                    finding = next(f for f in out["messages"][0]["findings"] if f["check"] == expected)
+                    self.assertIn("snippet('legal_footer')" if "snippet" in footer else "block('b1000000000000000000000a')"
+                                  if "b1000" in footer else "block('footer_block_id')", finding["message"])
+
     def test_canada_check_only_with_region(self):
         _, out = run(FX / "email_broken.json", "--regions", "US")
         self.assertNotIn(("blocker", "casl_contact"), checks(out, "Broken promo / Variant A"))

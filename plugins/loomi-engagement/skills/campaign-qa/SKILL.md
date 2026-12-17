@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Engagement). Live link checks need a client that can make web requests.
 metadata:
   author: bloomreach
-  version: "0.1.0"
+  version: "0.1.1"
   products: engagement
   access: read-only
 ---
@@ -53,6 +53,7 @@ Loomi Connect tools this skill uses:
 | `get_event_schema`, `get_customer_property_schema` | Check that referenced events and properties exist |
 | `search_aggregates`, `search_catalogs`, `search_recommendations`, `search_segmentations`, `list_project_variables` | Check that referenced assets exist |
 | `get_consent_settings`*, `get_frequency_policies`* | Check the consent category and frequency policy |
+| `search_email_blocks`*, `search_snippets`* | Read a shared footer the template includes, when the script can't confirm the unsubscribe link or Canada contact |
 | `list_customers`, `get_customer_properties` | Sample profiles for Jinja rendering |
 
 \* If a tool isn't listed in the client, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use read tools only: `search_tools` also returns write tools; never call them.
@@ -92,6 +93,8 @@ From the definition, note: `schedule` (type and time), `customer_filter`, `split
 ```bash
 python3 <this skill's folder>/scripts/message_checks.py <work>/campaign.json --regions <US,US-TX,CA> --brand <brand name> --out <work>/findings.json
 ```
+
+Before reporting, resolve every `unsubscribe_unverified` and `casl_contact_unverified` in the full findings using [Email compliance](references/message-checks.md#email-compliance). Keep unresolved cases at **NO-GO**. Recalculate affected counts and verdicts after verified checks, including any overall verdict.
 
 `<work>/campaign.json` is the saved step 1 result (if the client didn't save it, write the result to that file first). Leave out `--brand` or `--regions` if you don't know them. The output has, per variant and translation (`messages[]`), the findings with severity; `campaign_findings` for the A/B split (percentages, identical variants); `links_to_load` (unique URLs, primary first, capped at `max_links_to_load` with the rest in `links_over_cap`), `links_needing_render` and `stats` (text length, HTML size, spam score, SMS segments). If it returns `"ok": false`, read the error: a stripped design means step 1 needs `include_design=true`.
 

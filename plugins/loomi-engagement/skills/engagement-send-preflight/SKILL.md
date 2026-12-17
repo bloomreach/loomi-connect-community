@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Engagement). Live link checks need a client that can make web requests.
 metadata:
   author: bloomreach
-  version: "0.1.1"
+  version: "0.1.2"
   products: engagement
   access: read-only
 ---
@@ -43,6 +43,7 @@ Loomi Connect tools this skill uses:
 | `get_campaign_calendar` | What's scheduled in the window |
 | `search_email_campaigns`, `search_sms_campaigns` | Each standalone campaign's definition and design |
 | `search_scenarios` | Each scenario's steps and designs; live event-triggered flows |
+| `search_email_blocks`*, `search_snippets`* | Read a shared footer the template includes, when the script can't confirm the unsubscribe link or Canada contact |
 | `search_segmentations`, `get_frequency_policies`* | Audiences and frequency caps for the collision check |
 
 \* If a tool isn't listed in the client, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use read tools only: `search_tools` also returns write tools; never call them.
@@ -98,6 +99,8 @@ Run the checks on every saved file at once:
 ```bash
 python3 <this skill's folder>/scripts/message_checks.py <work>/campaign-1.json <work>/scenario-1.json --regions <US,US-TX,CA> --brand <brand name> --out <work>/findings.json
 ```
+
+Before reporting, resolve every `unsubscribe_unverified` and `casl_contact_unverified` in the full findings using [Email compliance](references/message-checks.md#email-compliance). Keep unresolved cases at **NO-GO**. Recalculate affected counts and verdicts after verified checks, including any overall verdict.
 
 Leave out `--brand` or `--regions` if you don't know them. If it stops with `"ok": false` on one file (for example a design that was stripped), fix or drop that file and run it again. [references/message-checks.md](references/message-checks.md) explains every check and its severity.
 
