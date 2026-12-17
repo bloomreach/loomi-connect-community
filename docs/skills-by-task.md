@@ -65,6 +65,7 @@ Start with the health check, then go deeper where it points you.
 | "What new collections should we create?" | [collection-suggester](../plugins/loomi-platform/skills/collection-suggester/) |
 | "Build a pickleball collection" or "Which products belong with this search?" | [topic-collection-builder](../plugins/loomi-discovery/skills/topic-collection-builder/) |
 | "Clean up our merchandising rules" | [discovery-rule-audit](../plugins/loomi-discovery/skills/discovery-rule-audit/) |
+| "Which of our recent rule changes worked?" | [discovery-change-scorecard](../plugins/loomi-discovery/skills/discovery-change-scorecard/): every change from the last 45 days against the site trend, with a verdict |
 | "Is this ranking rule / synonym / redirect safe to switch on?" | [discovery-change-qa](../plugins/loomi-discovery/skills/discovery-change-qa/): before/after preview, revenue at stake and clashes, with a go/no-go verdict |
 | "Which ranking algorithms are we using, and are any broken?" | [discovery-ranking-algorithm-review](../plugins/loomi-discovery/skills/discovery-ranking-algorithm-review/): where each algorithm is used, status, weights and clean-up, prioritised |
 | "Retire the unused ranking algorithm" / "Lower the margin weight on our algorithm" | [discovery-ranking-algorithm-fixer](../plugins/loomi-discovery/skills/discovery-ranking-algorithm-fixer/) (**writes** algorithms, after you confirm): re-weights, copies, renames or retires Ranking Studio algorithms |
@@ -89,6 +90,7 @@ Start with the health check, then go deeper where it points you.
    For A/B tests in Engagement scenarios and campaigns, use [engagement-experiment-readout](../plugins/loomi-engagement/skills/engagement-experiment-readout/).
 3. [discovery-experiment-close](../plugins/loomi-discovery/skills/discovery-experiment-close/) (**writes**: ends the test and switches rules, after you confirm each step): ship the winner or keep today's behaviour, then archive.
 4. [change-impact-tracker](../plugins/loomi-platform/skills/change-impact-tracker/): "Did my change work?" Before vs after, adjusted for the site-wide trend, for changes made outside a test.
+   For every ranking rule, synonym and redirect changed in the last 45 days at once, use [discovery-change-scorecard](../plugins/loomi-discovery/skills/discovery-change-scorecard/): which helped, which hurt, and what to roll back.
 
 ## Playbooks: find, fix, test and measure in one run
 

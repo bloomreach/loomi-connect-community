@@ -133,6 +133,15 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
 - The brand performance tool that `get_discovery_performance_table(entity="brand")` replaced returned a wrong previous period with `days=30`: $11.07M against $19.94M from the product table and the overview, which inflated brand trends (one brand showed +345% where the true figure was +133%). Not reproduced on the new tool (2026-12-04, demo account, `days=30`): the top 100 of 613 brands came to 93.9% of the products card's revenue in the current period and 93.5% in the previous one. Skills still work out brand trends from the product table, which is safe either way.
 - Some brand names have trailing spaces ("Pacific "). Trim them before grouping.
 
+**Rule impact and shopper paths** (checked 2026-12-17)
+- `list_discovery_rule_impact` measures each ranking rule, synonym and redirect around its own change date (`anchor_date`): `prev_` metrics are the window before, unprefixed metrics the window after, each up to `days` (default 45) and cut to the data available (`effective_days`, warning `NEXT_WINDOW_PARTIAL`). It's raw before-and-after with no site-wide control, so seasonal swings show up as rule effects. Compare with `get_discovery_performance` (tab `search` or `category`) over the same dates.
+- A rule's `visits` look like search or browse sessions (they match `browse_sessions`), so its conversion rates run lower than the site cards'. Compare each only with itself.
+- `status: "ok"` doesn't mean there was traffic: a rule on a query nobody searches has `ok` and zeros in both windows.
+- A redirected query has no search-page traffic of its own. A synonym on a redirected query shows visits with 100% bounce and no product views, and the redirect itself shows zeros.
+- `get_discovery_rule_impact` with `include_breakdown=true`: `breakdown.cards` repeats the list row (numbers), but `breakdown.targets.rows` are formatted text (`"$478.00"`, `"-4.48%"`), and rounding makes them differ slightly from the cards.
+- `get_discovery_performance` returns money and rates as text (`"$20984897.77"`, `"34.57%"`) and counts as numbers.
+- `get_discovery_path_analysis`: at `level="page"` the next step after a search is almost all `PRODUCT` clicks. `level="session"` gives the next search or category, which is where rewordings show up (after "shirt": "tops", "tshirt"), mixed with plain browsing ("skirt", "pants"). Counts are small, so use `min_occurrences`. `change_occurrences` is text (`"113.33%"`, `"N/A"`).
+
 **Categories and API usage**
 - `list_categories` repeats category names across departments (`/men/tops`, `/women/tops`), so match categories by path, not name.
 - `get_discovery_api_requests` returns one total per day or month for the filter given; `groups` is always empty, so there's no breakdown. Combined filters fail silently: comma-joined applies only the first, space-joined returns all zeros. An unknown value (`request_type:widget`) returns zeros, not an error, so request types can't be listed. `-dimension:value` excludes correctly. `time_period_end` is inclusive, and today is partial.

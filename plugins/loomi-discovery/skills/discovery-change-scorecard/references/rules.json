@@ -1,0 +1,17 @@
+{
+  "about": "Thresholds for scripts/change_scorecard.py. Change them here; the script reads this file.",
+  "min_orders": 30,
+  "min_visits": 300,
+  "min_days": 7,
+  "z": 1.959964,
+  "leaning_min_effect": 0.1,
+  "max_targets_shown": 3,
+  "notes": {
+    "min_orders": "Orders needed in each window (before and after) for a verdict. Below it the rule is 'too little data'. Same floor as change-impact-tracker.",
+    "min_visits": "Visits needed in each window for a verdict. Same floor as change-impact-tracker.",
+    "min_days": "Days of data needed after the change. Fewer and weekday mix dominates, so the rule is 'can't measure'.",
+    "z": "Normal quantile for the 95% range on the conversion effect.",
+    "leaning_min_effect": "With too little data, say 'leaning better' or 'leaning worse' only when the conversion effect is at least this big (0.1 = 10%).",
+    "max_targets_shown": "How many of a rule's queries or categories to show in the table; the rest are counted."
+  }
+}

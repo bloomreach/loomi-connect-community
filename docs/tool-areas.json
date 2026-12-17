@@ -284,6 +284,9 @@
     "discovery-change-qa": [
       "discovery"
     ],
+    "discovery-change-scorecard": [
+      "discovery"
+    ],
     "discovery-dynamic-category-review": [
       "discovery"
     ],
