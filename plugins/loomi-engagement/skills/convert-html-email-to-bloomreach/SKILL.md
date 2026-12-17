@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Engagement) and Python 3 with beautifulsoup4 and jinja2 (installed with pip into a virtual environment in step 0; needs a client that can install packages).
 metadata:
   author: jeffbird13-bloomreach
-  version: "0.1.3"
+  version: "0.2.0"
   products: engagement
   access: writes
 ---
@@ -13,8 +13,10 @@ metadata:
 # HTML email from any ESP → Bloomreach Engagement
 
 Built for agencies, partners and Bloomreach teams migrating clients from another email platform. The goal is a
-**faithful 1:1 migration**: the email in Bloomreach should look and behave like it did in the old platform. Do not
-add personalization, recommendations or redesigns unless the user asks - offer them at the end.
+**faithful 1:1 migration**: the email in Bloomreach should look and behave like it did in the old platform. A
+section the old platform personalised (recommendations, a unique code) is rebuilt with Bloomreach only when the user
+says it was personalised (step 4 asks, for every email). Don't add new personalization or redesigns unless the user
+asks; offer them at the end.
 
 If the export is from **Klaviyo**, use the `convert-klaviyo-email-to-bloomreach` skill instead (the analyze
 report's `recommended_skill` says so); it understands Klaviyo's block structure in more depth.
@@ -39,14 +41,15 @@ Translate template logic only for what it outputs.
 **Before the first write, show the user the write plan and wait for an explicit "yes"** (step 6). Any write that
 isn't in the approved plan, including an `update_scenario_node` fix found later, needs its own "yes" first. So does
 any change to `mapping.json` after the user confirmed it in step 4 (a token translation, a field, an address added
-to `allowed_literal_emails`, a parameter added to `allowed_url_params`): show the changed lines and wait for a "yes" before building with it.
+to `allowed_literal_emails`, a parameter added to `allowed_url_params`), and any change to an email's
+`meta.personalise` after the user approved it: show the changed lines and wait for a "yes" before building with it.
 
 ```
 0. Setup                                  scripts/... setup → venv + pip install
 1. Collect inputs + confirm project      (ask; never assume)
 2. Analyze the export(s)                  scripts/html_email_to_bloomreach.py analyze
 3. Audit the Bloomreach project           Loomi Connect reads
-4. Write + confirm mapping.json           (field table + token translations, once per client)
+4. Write + confirm mapping.json           (field table + token translations; personalised sections per email)
 5. Build, render-check                    scripts/... build → payload.json + plan.json
 6. Confirm the write plan                 (plan.json of every email; wait for "yes")
 7. Rehost images, rebuild                 import_media_file → mapping.image_map → build again
@@ -141,7 +144,8 @@ prints a report. From it, note:
   (text stays when the background is an image, a gradient or a colour that can't be read, such as `navy` or `hsl()`). Text
   removed for its colour is listed in the build's warnings. The full list is in `is_hidden` and `drop_hidden` in
   `bee_emit.py`.
-- `hardcoded_codes` → static codes; ask whether to keep them or switch to a voucher pool.
+- `personalisation_candidates` → product grids the old platform may have filled per recipient; and
+  `hardcoded_codes` → static codes. Step 4 asks the user about both, for this email, before building.
 - `placeholder_copy`, `empty_or_hash_links`, `warnings` → unfinished template; report, don't invent content.
 - `custom_html_blocks`, `block_types` → how editable the result will be (text, image, button, social, divider
   and spacer blocks become native Visual Builder modules).
@@ -163,6 +167,8 @@ See `references/loomi-connect.md` for exact tools and rate limits. Serialize cal
      `search_aggregates`; check one real event with `list_customer_events`. Use the user's test profile;
      otherwise call `list_customers` **with a query and `count` of 5 or less**, never without a query
    - coupons → `search_voucher_pools` (only pools with `available > 0`)
+   - grids the user says were personalised (step 4) → `search_recommendations`, then `search_catalog_items` on the
+     engine's catalog for its field names
 
 ## 4. Write + confirm mapping.json
 
@@ -208,6 +214,54 @@ Show the user **one table** - source token or field → Bloomreach → how it wa
 your translation) - and ask them to confirm or correct it before building. Put hand-translated logic in the table
 in full so they can check it. For a batch, confirm once and reuse.
 
+### Personalised sections (ask for every email)
+
+An old platform often filled parts of an email per recipient: a "Picked for you" grid from its recommendations,
+recently viewed items, best sellers, a unique discount code. The export only holds whatever was in them when it was
+saved, so a copy sends everyone those same products. Rebuilding them with Bloomreach is part of a faithful migration,
+but only the user knows which ones were personalised. Ask, in the same message as the mapping table, **for every
+email**, even when the rest of the mapping is reused for a batch; never decide it yourself.
+
+For each entry in that email's `personalisation_candidates` (a grid of image cards: its `id`, `heading_above`,
+`layout`, `slots`, `confidence`, `why` and the first `slots_preview` titles) and each code in `hardcoded_codes`:
+
+> **<heading_above or "Product grid">** (<layout>: <2-3 titles>). Was this filled per recipient by <ESP>
+> (recommendations, recently viewed, best sellers)? If so, should it use a Bloomreach recommendation engine, or
+> keep these products for everyone?
+>
+> **Code <CODE>**: one code for everyone, or a unique code per recipient from a Bloomreach voucher pool?
+
+Keeping the section as it is stays the default. The answers go in that email's `meta.json`, never in `mapping.json`
+(a mapping in `mapping.json` is ignored), so one email's answer can't apply to another's grid:
+
+```json
+"personalise": {
+  "sections": {"grid-3": {"recommendations": "<engine id>", "heading_above": "Picked For You", "slots": 6,
+                          "fields": {"image": "image", "title": "title", "price": "price", "url": "url"},
+                          "price_format": "%.2f"}},
+  "vouchers": {"<CODE>": "<pool name>"}
+}
+```
+
+- **Grid → recommendations.** `search_recommendations` lists the project's engines; show the names and ask which one
+  (never pick one). `search_catalog_items` on the engine's catalog shows its field names (defaults `image`, `title`,
+  `price`, `url`; a field set to `null` stays as in the source; names are letters, digits, spaces, `_` and `-`).
+  Copy `heading_above` and `slots` from this email's report: they record what the user approved, and the build
+  refuses the entry if the grid at that position has a different heading or slot count. The build swaps each card's
+  image, title, price and links for `recommendations('<engine id>', <slots>, fill_with_random=true)[<n>].<field>` (the
+  same arguments in every slot, so they read one list), warns about anything it left as it was (a struck-through
+  price, a second line of text, a second image), and makes each product image a custom-HTML module so a Visual
+  Builder save keeps it. Add a catalog with a few items to `ctx.json` so `render-check` shows real products.
+- **Cart or browse items** (abandoned cart, back in stock, price drop) come from the trigger event, not from a
+  recommendation engine. Treat them as a flow email: the event's items, with `{% for %}` loops written in
+  `mapping.tokens`; agree the event and its fields with the user.
+- **Code → voucher pool.** `search_voucher_pools` (only pools with `available > 0`); ask which pool. Every place the
+  code appears in the text becomes `{{ vouchers['<pool name>'].assign_available() }}` (a code inside a link isn't
+  changed; the build warns). Tell the user: **a preview link and a test send each use a real code from the pool**
+  (the editor's preview doesn't; checked on a sandbox pool), so test with a separate pool or one with codes to spare,
+  and a pool that runs out stops the email from sending. Right after a preview or a test send, `search_voucher_pools`
+  can show 0 available for a few minutes: read it again before acting on it.
+
 ### Conditions that span blocks
 
 If `control_flow_split_across_blocks` is not empty (or the build reports a Jinja syntax error in a block), a
@@ -234,7 +288,8 @@ Write `<work>/<email-slug>/meta.json` (`assets/meta.example.json` in this skill'
  "audience": {"segmentation_id": "<id>", "segment": "<segment name>"}}
 ```
 
-Leave `preheader` out to use the hidden preview text found in the export (`preheader_in_source`). `audience` adds a
+Add `personalise` from step 4 when the user said a section was personalised. Leave `preheader` out to use the
+hidden preview text found in the export (`preheader_in_source`). `audience` adds a
 condition node between the trigger and the email; leave `segment` out for "in any segment of that segmentation".
 `audience` must be that object, with the 24-character ID from `search_segmentations`, or exactly `"all"`, used only when the user
 has confirmed the whole consented base; anything else (a segment name on its own, `"ALL"`, `false`) is a build
@@ -305,6 +360,7 @@ Will upload <N> images to the media library:
   - ...
 Will create <M> draft scenarios (nothing is activated or sent):
   - [Migrated - <ESP>] <email name>   trigger: <now | event <name> (<filter>)>   audience: <segment | any segment of <segmentation> | everyone with consent>
+      personalised: <heading> → recommendations <engine name> (<n> slots); code <CODE> → pool <pool>   (only when there are swaps)
   - ...
   Each email: identity transfer on first click (not Bloomreach's default, which is off); frequency policy left at
   Bloomreach's default.
@@ -342,8 +398,8 @@ python3 <this skill's folder>/scripts/html_email_to_bloomreach.py verify --plan 
 ```
 
 Then run build again (same command as step 5): the payload now uses the rehosted URLs, and the new `plan.json` has
-only the `create_scenario` change. If its name, subject, trigger or audience differ from what the user approved,
-show the plan again.
+only the `create_scenario` change. If its name, subject, trigger, audience or personalised swaps differ from what the
+user approved, show the plan again.
 
 ## 8. Push + verify
 
@@ -380,7 +436,8 @@ Per email, a short table:
 |---|---|---|---|
 
 "Needs attention" always lists: the audience (or that there's none and why), empty/`#` links, placeholder images
-or copy, static discount codes, unmapped or `null` fields, tokens mapped to `""` (and why), template syntax that
+or copy, static discount codes, grids swapped for recommendations and codes swapped for a voucher pool (with what
+was left as it was), unmapped or `null` fields, tokens mapped to `""` (and why), template syntax that
 was hidden in the export, conditions removed or to rebuild, images not rehosted, links still going through the old
 ESP (click tracking, landing pages, forms), custom-HTML blocks, background images dropped, the saved frequency
 policy and identity transfer, emails too large to push (with `email.html` and `bee.json` handed over), the trigger to review (flow emails usually also need a wait node and an exit
@@ -388,7 +445,8 @@ condition), and any project gaps (e.g. no address variable). Link each scenario:
 `https://<instance>/p/<url_slug>/campaigns/scenarios/<id>` (instance and slug from `list_projects`).
 
 End with one line of optional upgrades the user can ask for (e.g. swap static product blocks for
-recommendations, replace static codes with a voucher pool) - don't do them unasked.
+recommendations, replace static codes with a voucher pool) for sections the user said were static - don't do them
+unasked.
 
 ---
 

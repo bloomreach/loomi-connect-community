@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Engagement) and Python 3 with beautifulsoup4 and jinja2 (installed with pip into a virtual environment in step 0; needs a client that can install packages).
 metadata:
   author: jeffbird13-bloomreach
-  version: "1.1.2"
+  version: "1.2.0"
   products: engagement
   access: writes
 ---
@@ -13,8 +13,10 @@ metadata:
 # Klaviyo email → Bloomreach Engagement
 
 Built for agencies and partners migrating clients off Klaviyo. The goal is a **faithful 1:1
-migration**: the email in Bloomreach should look and behave like it did in Klaviyo. Do not add
-personalization, recommendations or redesigns unless the user asks — offer them at the end.
+migration**: the email in Bloomreach should look and behave like it did in Klaviyo. A section Klaviyo
+personalised (a product feed or recommendation pasted in as fixed products, a unique coupon typed into the copy) is
+rebuilt with Bloomreach only when the user says it was personalised (step 4 asks, for every email). Don't add new
+personalization or redesigns unless the user asks; offer them at the end.
 
 ## Safety
 
@@ -114,7 +116,8 @@ Writes `model.json` (rows → columns → blocks) and prints a report. From it, 
 - `klaviyo_tags` — every tag that will need a mapping (profile properties, coupons, event data)
 - `uses_event_data` / `uses_catalog_lookup` → this is a **flow email**; needs an event trigger
 - `images_on_klaviyo_cdn` → rehost (step 7) — Klaviyo's CDN goes away with the account
-- `hardcoded_codes` → static codes; ask whether to keep them or switch to a voucher pool
+- `personalisation_candidates` → static product grids Klaviyo may have filled per recipient; and
+  `hardcoded_codes` → static codes. Step 4 asks about both, for this email
 - `placeholder_copy`, `warnings` (empty links, missing images) → unfinished template; report, don't invent content
 - `desktop_mobile_differences` → Klaviyo shows different content per device; the converter keeps the
   **desktop** version for all screens. Tell the user which content only appeared on one device.
@@ -184,6 +187,32 @@ Rules:
 
 Show the user **one table** — Klaviyo field → Bloomreach field → source — and ask them to confirm or
 correct it before building. For a batch, confirm once and reuse.
+
+### Personalised sections (ask for every email)
+
+In the same message, and again for every email of a batch, ask about each `personalisation_candidates` entry (its
+`heading_above`, `layout`, `slots` and first `slots_preview` titles) and each `hardcoded_codes` code: was it filled
+per recipient in Klaviyo, and should it use a Bloomreach recommendation engine or a voucher pool, or keep the content
+for everyone? Keeping it is the default; never decide it yourself. Answers go in that email's `meta.json` (never
+`mapping.json`):
+
+```json
+"personalise": {"sections": {"<id>": {"recommendations": "<engine id>", "heading_above": "<from the report>",
+                                      "slots": <from the report>}},
+                "vouchers": {"<CODE>": "<pool name>"}}
+```
+
+- **Grid → recommendations.** Ask which engine from `search_recommendations` (never pick one) and check its catalog's
+  field names (`fields`, defaults `image`/`title`/`price`/`url`; letters, digits, spaces, `_` and `-`). The build
+  refuses an entry whose `heading_above` or `slots` don't match the grid, swaps each slot for
+  `recommendations('<engine id>', <slots>, fill_with_random=true)[<n>].<field>`, warns about what it left, and lists
+  the swap in the plan. Cart items stay with the cart aggregate (step 3), not an engine.
+- **Code → voucher pool.** Ask which pool (`available > 0`); the code becomes
+  `{{ vouchers['<pool name>'].assign_available() }}` (Klaviyo coupon tags use `mapping.voucher_pools` instead). Tell
+  the user a preview link or a test send uses a real code from the pool (the editor's preview doesn't), and that
+  `search_voucher_pools` can show 0 for a few minutes right after one.
+
+A change to `meta.personalise` after the step 6 "yes" needs a new "yes".
 
 ## 5. Build, validate, render
 
@@ -267,6 +296,7 @@ Will upload <N> images to the media library:
   - ...
 Will create <M> draft scenarios (nothing is activated or sent):
   - [Migrated – Klaviyo] <email name>   trigger: <now | event cart_update (action = add)>   audience: <segment | any segment of <segmentation> | everyone with consent>
+      personalised: <heading> → recommendations <engine name> (<n> slots); code <CODE> → pool <pool>   (only when there are swaps)
   - ...
   Each email: identity transfer on first click (not Bloomreach's default, which is off); frequency policy left at
   Bloomreach's default.
@@ -304,8 +334,8 @@ python3 <skill>/scripts/klaviyo_to_bloomreach.py verify --plan <work>/<slug>/pla
 ```
 
 Then run build again (same command as step 5): the payload now uses the rehosted URLs, and the new `plan.json` has
-only the `create_scenario` change. If its name, subject, trigger or audience differ from what the user approved,
-show the plan again.
+only the `create_scenario` change. If its name, subject, trigger, audience or personalised swaps differ from what
+the user approved, show the plan again.
 
 ## 8. Push + verify
 
@@ -346,13 +376,14 @@ Per email, a short table:
 
 "Needs attention" always lists: the audience (or that there's none and why), the saved frequency policy and
 identity transfer, empty/`#` links, placeholder images or copy, device-only content that was
-dropped, static discount codes, unmapped properties, images not rehosted, the trigger to review (flow emails
+dropped, static discount codes, grids and codes swapped (with what was left as it was), unmapped properties, images not rehosted, the trigger to review (flow emails
 usually also need a wait node and a "didn't purchase" condition added), and any project gaps (e.g. no
 address variable). Link each scenario: `https://<instance>/p/<url_slug>/campaigns/scenarios/<id>` (instance and
 slug from `list_projects`).
 
 End with one line of optional upgrades the user can ask for (e.g. swap static product blocks for
-recommendations, replace static codes with a voucher pool) — don't do them unasked.
+recommendations, replace static codes with a voucher pool) for sections the user said were static — don't do
+them unasked.
 
 ---
 

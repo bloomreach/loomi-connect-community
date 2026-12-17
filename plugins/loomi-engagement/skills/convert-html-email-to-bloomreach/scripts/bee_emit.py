@@ -796,6 +796,9 @@ def row_label(row, n, unsub=""):
         t = re.sub(r"\s+", " ", re.sub(r"\{[{%#].*?[}%#]\}|⟦T\d+⟧", " ", flatten_markup(t)))
         t = re.sub(r"(?:\s*[,.;:]\s*)+(?=[,.;:]|$)", "", t)  # punctuation left where a template tag was
         return re.sub(r"^[\W_]+", "", t).strip()
+    if row.get("label_hint"):
+        detail = clean((row.get("label_detail") or "").replace("…", " "))
+        return f"{row['label_hint']} - {detail[:40]}" if detail else row["label_hint"]
     texts = [clean(b.get("html") or b.get("label")) for b in blocks if b["type"] in ("text", "html", "button")]
     texts = [t for t in texts if t]
     whole = " ".join(texts) + " " + " ".join(str(b.get("html") or "") + str(b.get("href") or "") for b in blocks)
@@ -1105,8 +1108,234 @@ def audience_condition(aud, node_id):
             "x": 150, "y": 0, "customer_filter": {"filters": [atom], "formula": "F0"}}
 
 
-# A price in copy (used to name product-grid rows).
+# ----------------------------------------------------------------------------------------------
+# PERSONALISED SECTIONS: product grids the old platform may have filled per recipient, and static codes
+# ----------------------------------------------------------------------------------------------
+# A grid the old platform filled from its own recommendations (Bluecore, Klaviyo, Braze catalogs...) arrives in the
+# export as whatever products were in it when it was saved. The faithful migration of such a grid is a Bloomreach
+# recommendation, not a copy of those products. analyze lists likely grids (find_sections) and the user says which
+# were personalised, for each email; meta.personalise then tells build what to swap (apply_sections).
+REC_HEADING = re.compile(
+    r"(?:picked|chosen|selected|hand-?picked|curated)\s+(?:just\s+)?for\s+you|recommend|"
+    r"you\s+(?:may|might|will|'ll)\s+(?:also\s+)?(?:like|love)|recently\s+viewed|"
+    r"(?:still|keep)\s+(?:thinking|looking|browsing)|left\s+(?:in|behind)|back\s+in\s+stock|best[-\s]?sell|"
+    r"trending|top\s+picks|just\s+for\s+you|inspired\s+by|more\s+to\s+(?:love|explore)|customers\s+(?:also|who)|"
+    r"similar\s+(?:items|products|styles)|complete\s+the\s+look|new\s+arrivals|based\s+on\s+your", re.I)
 PRICE = re.compile(r"(?:[$£€¥]\s?|\b(?:USD|EUR|GBP|CAD|AUD)\s?)(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)\b")
+CTA = re.compile(r"^(?:shop|buy|view|see|get|discover|explore|learn|order|add)\b.{0,20}$|^(?:more|details)$", re.I)
+ENGINE_ID = re.compile(r"[0-9a-f]{24}")  # a recommendation engine's ID, as search_recommendations returns it
+NAME = re.compile(r"[A-Za-z][A-Za-z0-9_ -]{0,79}", re.ASCII)  # a catalog field or voucher pool name (allow-list)
+
+
+def block_text(b):
+    return re.sub(r"\s+", " ", flatten_markup(b.get("html") or b.get("label") or "")).strip()
+
+
+def find_sections(rows):
+    """Product grids that may have been personalised: rows of 2+ columns where every column holds an image, grouped
+    when consecutive rows have the same number of columns (a 3x2 grid is two rows). Each gets an id (grid-<first
+    row>) that meta.personalise.sections refers to; ids are row positions in model.json, so an entry also records
+    the heading and slot count the user approved, and build refuses a grid that doesn't match."""
+    def shown(col):  # a mobile-only duplicate (Klaviyo) repeats the slot; look at the version every screen gets
+        return [b for b in col["blocks"] if b.get("visibility") != "mobile"]
+
+    def slot_ok(col):
+        types = [b["type"] for b in shown(col)]
+        return "image" in types and (any(t in ("text", "button") for t in types) or
+                                     any(b.get("href") for b in shown(col) if b["type"] == "image"))
+    grids, cur = [], None
+    for ri, r in enumerate(rows):
+        cols = r["columns"]
+        if len(cols) >= 2 and all(slot_ok(c) for c in cols):
+            if cur and cur["rows"][-1] == ri - 1 and len(rows[cur["rows"][-1]]["columns"]) == len(cols):
+                cur["rows"].append(ri)
+            else:
+                cur = {"rows": [ri]}
+                grids.append(cur)
+        else:
+            cur = None
+    out = []
+    for g in grids:
+        first = g["rows"][0]
+        heading = ""
+        for back in (first - 1, first - 2):
+            if back < 0:
+                break
+            texts = [block_text(b) for c in rows[back]["columns"] for b in c["blocks"] if b["type"] in ("text", "html")]
+            texts = [t for t in texts if t]
+            if texts:
+                # a template tag in the heading is shown as "…", the same in the report and in build's check
+                heading = re.sub(r"\s+", " ", re.sub(r"⟦T\d+⟧|\{[{%].*?[}%]\}", "…", texts[-1])).strip()[:120]
+                break
+        slots = [c for ri in g["rows"] for c in rows[ri]["columns"]]
+        sample = []
+        prices = 0
+        for c in slots:
+            texts = [block_text(b) for b in shown(c) if b["type"] in ("text", "html")]
+            price = next((PRICE.search(t).group(0) for t in texts if PRICE.search(t)), "")
+            prices += bool(price)
+            title = next((t for t in texts if t and not PRICE.search(t) and not CTA.match(t)), "")
+            img = next(b for b in shown(c) if b["type"] == "image")
+            sample.append({"title": title[:80], "price": price, "image": (img.get("src") or "")[:160],
+                           "link": (img.get("href") or next((b.get("href") for b in shown(c) if b.get("href")), "") or "")[:160]})
+        why = []
+        if REC_HEADING.search(heading):
+            why.append(f"heading reads like a recommendation ({heading[:60]!r})")
+        if prices:
+            why.append(f"{prices} of {len(slots)} slots show a price")
+        out.append({"id": f"grid-{first}", "rows": g["rows"], "slots": len(slots),
+                    "layout": f"{len(g['rows'])} row(s) x {len(rows[first]['columns'])} columns",
+                    "heading_above": heading, "confidence": "likely" if why else "possible", "why": why,
+                    "slots_preview": sample[:6]})
+    return out
+
+
+def rec_token(engine, size, n, field, fmt=None):
+    acc = f".{field}" if re.fullmatch(r"[A-Za-z_]\w*", field) else f"['{field}']"
+    expr = f"recommendations('{engine}', {size}, fill_with_random=true)[{n}]{acc}"
+    if fmt:
+        return "{{ '%s' | format(%s | float) }}" % (fmt, expr)
+    return "{{ %s }}" % expr
+
+
+def apply_sections(model, meta, tr):
+    """Swap the grids listed in meta.personalise.sections for recommendation tokens and the codes in
+    meta.personalise.vouchers for a voucher pool. They live in meta.json, not mapping.json, because the user answers
+    the question for each email: a mapping is reused across a batch. Each grid entry records what the user approved
+    (heading_above and slots, copied from analyze); a grid that no longer matches is refused. Returns (model copy,
+    list of what was swapped). Every tag written here is added to tr.emitted."""
+    pers = meta.get("personalise") or {}
+    if not isinstance(pers, dict):
+        tr.errors.append("meta.personalise must be an object with \"sections\" and/or \"vouchers\"")
+        return model, []
+    secs, vouchers = pers.get("sections") or {}, pers.get("vouchers") or {}
+    if not secs and not vouchers:
+        return model, []
+    BeautifulSoup, NavigableString, Comment = need_bs4()
+    model = copy.deepcopy(model)
+    rows = model["rows"]
+    found = {g["id"]: g for g in find_sections(rows)}
+    emitted = getattr(tr, "emitted", None)
+    done = []
+
+    def emit(tok):
+        if emitted is not None:
+            emitted.add(tok)
+        return tok
+
+    for sid, spec in secs.items():
+        if not isinstance(spec, dict) or spec.get("keep"):
+            continue
+        g = found.get(sid)
+        if not g:
+            tr.errors.append(f"meta.personalise.sections: no product grid {sid!r} in this email (analyze lists them under "
+                             "personalisation_candidates)")
+            continue
+        approved = (spec.get("heading_above"), spec.get("slots"))
+        if approved != (g["heading_above"], g["slots"]):
+            tr.errors.append(f"meta.personalise.sections[{sid!r}] was approved for {approved[0]!r} with {approved[1]} slot(s), "
+                             f"but this email's {sid} is {g['heading_above']!r} with {g['slots']}. Ask the user about this "
+                             "email's grid and copy heading_above and slots from its analyze report")
+            continue
+        engine = str(spec.get("recommendations") or "")
+        if not ENGINE_ID.fullmatch(engine):
+            tr.errors.append(f"meta.personalise.sections[{sid!r}].recommendations must be a recommendation engine ID from "
+                             f"search_recommendations; it is {engine!r}")
+            continue
+        fields = {"image": "image", "title": "title", "price": "price", "url": "url", **(spec.get("fields") or {})}
+        bad = [k for k, v in fields.items() if v is not None and not (isinstance(v, str) and NAME.fullmatch(v))]
+        fmt = spec.get("price_format", "%.2f")
+        if bad or (fmt and not re.fullmatch(r"%[0-9.,]*[dfs]", str(fmt))):
+            tr.errors.append(f"meta.personalise.sections[{sid!r}]: invalid field name or price_format ({', '.join(bad) or fmt})")
+            continue
+        slots = [c for ri in g["rows"] for c in rows[ri]["columns"]]
+        size = len(slots)
+        for ri in g["rows"]:
+            rows[ri]["label_hint"], rows[ri]["label_detail"] = "Recommendations", g["heading_above"]
+        kept = []
+        for n, col in enumerate(slots):
+            def tok(role):
+                f = fields.get(role)
+                return emit(rec_token(engine, size, n, f, fmt if role == "price" else None)) if f else None
+            ordered = ([x for x in col["blocks"] if x.get("visibility") != "mobile"] +
+                       [x for x in col["blocks"] if x.get("visibility") == "mobile"])
+            starts = {id(ordered[0]), next((id(x) for x in ordered if x.get("visibility") == "mobile"), None)}
+            for b in ordered:
+                if id(b) in starts:
+                    img_done = title_done = price_done = False  # a mobile duplicate is filled like the original
+                if b["type"] == "image" and not img_done and tok("image"):
+                    b["src"] = tok("image")
+                    b["alt"] = tok("title") or b.get("alt", "")
+                    if b.get("href") and tok("url"):
+                        b["href"] = tok("url")
+                    img_done = True
+                elif b["type"] == "button":
+                    if tok("url"):
+                        b["href"] = tok("url")
+                elif b["type"] in ("text", "html"):
+                    soup = BeautifulSoup(b.get("html") or "", "html.parser")
+                    if tok("url"):
+                        for a in soup.find_all("a", href=True):
+                            if not re.match(r"(?:mailto|tel|sms):", a["href"], re.I):
+                                a["href"] = tok("url")
+                    strings = [t for t in soup.find_all(string=True)
+                               if not isinstance(t, Comment) and t.strip() and t.parent.name not in ("style", "script")]
+                    text = re.sub(r"\s+", " ", " ".join(strings)).strip()
+                    if PRICE.search(text):
+                        for t in strings:
+                            struck = any(p.name in ("s", "del", "strike") for p in t.parents if getattr(p, "name", None))
+                            mo = PRICE.search(t)
+                            if mo and not price_done and not struck and tok("price"):
+                                t.replace_with(t[:mo.start(1)] + tok("price") + t[mo.end(1):])
+                                price_done = True
+                            elif mo:
+                                kept.append(f"slot {n + 1}: price {mo.group(0)!r}")
+                    elif text and not CTA.match(text):
+                        if not title_done and tok("title"):
+                            strings[0].replace_with(tok("title"))
+                            for t in strings[1:]:
+                                t.replace_with("")
+                            title_done = True
+                        else:
+                            kept.append(f"slot {n + 1}: text {text[:50]!r}")
+                    b["html"] = str(soup)
+                elif b["type"] == "image":
+                    kept.append(f"slot {n + 1}: a second image")
+        done.append({"section": sid, "heading_above": g["heading_above"], "replace_with": "recommendations",
+                     "engine": engine, "slots": size,
+                     "fields": {k: v for k, v in fields.items() if v}})
+        tr.note(f"{sid}: {size} product slot(s) -> recommendations('{engine}') items 0-{size - 1}")
+        if kept:
+            tr.warnings.append(f"{sid}: left as in the source (check them in the Visual Builder): " + "; ".join(kept[:8]))
+
+    for code, pool in vouchers.items():
+        pool = str(pool or "")
+        if not NAME.fullmatch(pool) or not re.fullmatch(r"[A-Za-z0-9_-]{3,40}", str(code), re.ASCII):
+            tr.errors.append(f"meta.personalise.vouchers: invalid code or pool name ({code!r}: {pool!r})")
+            continue
+        tag = emit("{{ vouchers['%s'].assign_available() }}" % pool)
+        hit = 0
+        pat = re.compile(r"(?<![\w-])" + re.escape(code) + r"(?![\w-])")
+        for r in rows:
+            for c in r["columns"]:
+                for b in c["blocks"]:
+                    for key in ("html", "label"):
+                        if b.get(key) and pat.search(b[key]):
+                            soup = BeautifulSoup(b[key], "html.parser")
+                            for t in soup.find_all(string=True):
+                                if not isinstance(t, Comment) and pat.search(t):
+                                    hit += len(pat.findall(t))
+                                    t.replace_with(pat.sub(tag, t))
+                            b[key] = str(soup)
+                    if b.get("href") and pat.search(b["href"]):
+                        tr.warnings.append(f"The code {code} is also in a link ({b['href'][:60]}); "
+                                           "it was left there, so check the link still works")
+        if not hit:
+            tr.errors.append(f"meta.personalise.vouchers: the code {code!r} isn't in the email's text")
+            continue
+        done.append({"code": code, "replace_with": "voucher", "pool": pool, "occurrences": hit})
+        tr.note(f"static code {code} -> a code from voucher pool {pool!r} ({hit} place(s))")
+    return model, done
 
 
 def build(args, model, mapping, meta, tr, esp_cdn=None):
@@ -1117,6 +1346,7 @@ def build(args, model, mapping, meta, tr, esp_cdn=None):
     if gone:
         tr.warnings.append(f"{len(gone)} piece(s) of text were removed because they're the same colour as their background "
                            "(check them against the original): " + "; ".join(repr(t) for t in gone[:8]))
+    model, swapped = apply_sections(model, meta, tr)
     keep_mobile = bool(mapping.get("keep_mobile_variants"))
     image_map = mapping.get("image_map", {})
     placeholder = mapping.get("placeholder_image", "https://placehold.co/600x300/png?text=Image")
@@ -1410,14 +1640,14 @@ def build(args, model, mapping, meta, tr, esp_cdn=None):
     payload_s = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     write_text(os.path.join(out_dir, "payload.json"), payload_s)
     errors, warnings = sorted(set(tr.errors)), sorted(set(tr.warnings))
-    plan = write_plan(args, meta, payload, payload_s, images, image_map, esp_cdn, errors, trig, aud, email_html)
+    plan = write_plan(args, meta, payload, payload_s, images, image_map, esp_cdn, errors, trig, aud, email_html, swapped)
     write_text(os.path.join(out_dir, "plan.json"), json.dumps(plan, indent=1, ensure_ascii=False) + "\n")
     result = {"ok": not errors, "rows": len(rows_bee), "payload_chars": len(payload_s),
               "too_large_to_push": len(payload_s) > PUSH_LIMIT,
               "beefree_template_chars": len(bee_json), "jinja_html_chars": len(email_html),
               "plan": {"changes": len(plan["changes"]), "ready": sum(1 for c in plan["changes"] if c["status"] == "ready"),
                        "blocked": [c["n"] for c in plan["changes"] if c["status"] == "blocked"]},
-              "changes": tr.log, "errors": errors, "warnings": warnings}
+              "personalised_sections": swapped, "changes": tr.log, "errors": errors, "warnings": warnings}
     say(json.dumps(result, indent=1, ensure_ascii=False))
     sys.exit(0 if result["ok"] else 1)
 
@@ -1436,7 +1666,7 @@ def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-")[:40] or "email"
 
 
-def write_plan(args, meta, payload, payload_s, images, image_map, esp_cdn, errors, trig, aud, email_html):
+def write_plan(args, meta, payload, payload_s, images, image_map, esp_cdn, errors, trig, aud, email_html, swapped=()):
     changes, n = [], 0
     base = slug(meta.get("node_name") or meta["scenario_name"])
     seen = []
@@ -1475,6 +1705,14 @@ def write_plan(args, meta, payload, payload_s, images, image_map, esp_cdn, error
     if payload["nodes"][-1]["transfer_user_identity"] != "disabled":
         warn.append(f"Identity transfer is set to {payload['nodes'][-1]['transfer_user_identity']} (Bloomreach saves "
                     "'disabled' when it's left out); say so in the step-6 plan")
+    for sw in swapped:
+        # each swap is a line of the step-6 plan, so what the user approves includes it
+        if sw.get("replace_with") == "recommendations":
+            warn.append(f"Personalised: {sw['heading_above'] or sw['section']} -> recommendations "
+                        f"{sw['engine']} ({sw['slots']} slots); say so in the step-6 plan")
+        else:
+            warn.append(f"Personalised: code {sw['code']} -> voucher pool {sw['pool']} ({sw['occurrences']} place(s)); a "
+                        "preview link or a test send uses a real code from the pool; say so in the step-6 plan")
     node_types = [nd["type"] for nd in payload["nodes"]]
     email = payload["nodes"][-1]
     cond = next((nd for nd in payload["nodes"] if nd["type"] == "condition"), None)
@@ -1486,7 +1724,8 @@ def write_plan(args, meta, payload, payload_s, images, image_map, esp_cdn, error
              "trigger": trig.get("event") if trig["type"] == "event" else "now",
              "audience": aud if aud is not None else None,
              "audience_filter": cond["customer_filter"] if cond else None,
-             "design_type": "beefree", "jinja_html_sha256": html_digest(email_html)}
+             "design_type": "beefree", "jinja_html_sha256": html_digest(email_html),
+             "personalised_sections": list(swapped)}
     n += 1
     change = {"n": n, "status": "blocked" if problems else "ready", "kind": "create",
               "target": f"draft scenario {payload['name']}", "tool": "create_scenario",

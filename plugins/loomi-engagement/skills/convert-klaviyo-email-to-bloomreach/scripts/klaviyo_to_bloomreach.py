@@ -292,6 +292,7 @@ def analyze(path, out_dir):
         "fonts_used": fonts,
         "klaviyo_font_import": bool(re.search(r"static-forms\.klaviyo\.com", raw)),
         "hardcoded_codes": codes,
+        "personalisation_candidates": bee_emit.find_sections(rows),
         "placeholder_copy": bool(re.search(r"lorem ipsum|\bHEADLINE\b|ADD YOUR CTA|Product Title", plain, re.I)),
         "desktop_mobile_differences": vis_diff,
         "template_tags_hidden_by_encoding": encoded,

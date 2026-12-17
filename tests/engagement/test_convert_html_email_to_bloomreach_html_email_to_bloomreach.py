@@ -354,6 +354,159 @@ class HtmlEmailToBloomreachTest(unittest.TestCase):
             self.assertIn(t, errs)
         self.assertNotIn("unsubscribeUrl", errs)    # {{{unsubscribeUrl}}} is the unsubscribe link, not a field
 
+    # ---- personalised sections ---------------------------------------------------------------
+    def rec_grid(self, heading="Picked For You", extra=""):
+        items = [("Flannel Shirt", "98.00"), ("Merino Tee", "78"), ("Field Jacket", "248.00"),
+                 ("Chino Pant", "129.00"), ("Wool Cap", "32.00"), ("Trail Short", "68.00")]
+        rows = ""
+        for r in range(2):
+            tds = ""
+            for i in range(3):
+                n = r * 3 + i
+                t, price = items[n]
+                tds += (f'<td width="33%" valign="top"><a href="https://example.com/p/{n}"><img src="https://img.example.com/{n}.jpg" '
+                        f'width="180" alt="{t}"></a><p><a href="https://example.com/p/{n}">{t}</a></p><p>${price}</p></td>')
+            rows += f"<tr>{tds}</tr>"
+        return self.fixture("grid.html", f'<html><body><table width="600"><tr><td><h2>{heading}</h2></td></tr></table>'
+                                         f'<table width="600">{rows}</table><table width="600"><tr><td><p>Use code SAVE20 today.{extra}</p>'
+                                         '<p><a href="{{ consent.page }}">Unsubscribe</a> Example Co, 123 Example St</p></td></tr></table></body></html>')
+
+    def approve(self, report, engine="65f0a1b2c3d4e5f6a7b8c9d0", n=0, **extra):
+        """A meta.personalise.sections entry as the skill writes it after the user's yes: what they approved, copied
+        from this email's analyze report."""
+        g = report["personalisation_candidates"][n]
+        return {g["id"]: {"recommendations": engine, "heading_above": g["heading_above"], "slots": g["slots"], **extra}}
+
+    def test_product_grid_is_listed_for_the_user(self):
+        report = self.analyze(self.rec_grid())
+        grids = report["personalisation_candidates"]
+        self.assertEqual(len(grids), 1)
+        g = grids[0]
+        self.assertEqual((g["slots"], g["confidence"], g["heading_above"]), (6, "likely", "Picked For You"))
+        self.assertEqual(g["slots_preview"][0], {"title": "Flannel Shirt", "price": "$98.00",
+                                                 "image": "https://img.example.com/0.jpg", "link": "https://example.com/p/0"})
+        self.assertEqual(report["hardcoded_codes"], ["SAVE20"])
+
+    def test_grid_stays_static_unless_meta_says_so(self):
+        _, result, html, _, plan, _ = self.convert(self.rec_grid())
+        self.assertTrue(result["ok"], result["errors"])
+        self.assertNotIn("recommendations(", html)
+        self.assertIn("Flannel Shirt", html)
+        self.assertEqual(plan["changes"][-1]["after"]["personalised_sections"], [])
+
+    def test_grid_becomes_recommendations_and_code_a_voucher(self):
+        export = self.rec_grid()
+        report = self.analyze(export)
+        gid = report["personalisation_candidates"][0]["id"]
+        meta = self.meta(personalise={"sections": self.approve(report), "vouchers": {"SAVE20": "Welcome 20"}})
+        _, result, html, payload, plan, rendered = self.convert(export, meta=meta, render=True)
+        # without a catalog in ctx.json the render check says so
+        self.assertIn("recommendations (add a catalog with a few items to ctx.json)", rendered["undefined_references"])
+        ctx = json.loads((FX / "render-context.json").read_text(encoding="utf-8"))
+        ctx["catalogs"] = {"products": {"1": {"title": "Test Shirt", "image": "https://x.example/1.jpg", "price": 98,
+                                              "url": "https://x.example/p1"}}}
+        r = self.script("render-check", "--html", self.dir / "out/email.html", "--context", self.json_file("ctx.json", ctx))
+        rendered = json.loads(r.stdout)
+        self.assertTrue(result["ok"], result["errors"])
+        rec = "recommendations('65f0a1b2c3d4e5f6a7b8c9d0', 6, fill_with_random=true)"
+        for n in range(6):
+            for field in ("image", "title", "url"):
+                self.assertIn(f"{{{{ {rec}[{n}].{field} }}}}", html)
+            self.assertIn(f"${{{{ '%.2f' | format({rec}[{n}].price | float) }}}}", html)
+        self.assertNotIn("Flannel Shirt", html)
+        self.assertNotIn("https://example.com/p/", html)
+        self.assertIn("{{ vouchers['Welcome 20'].assign_available() }}", html)
+        self.assertNotIn("SAVE20", html)
+        # the Visual Builder design carries the same tags, and product images are custom-HTML modules
+        bee = json.loads(payload["nodes"][-1]["design"]["data"]["beefree_template"])
+        mods = [m for r in bee["page"]["rows"] for c in r["columns"] for m in c["modules"]]
+        self.assertTrue(any(m["type"].endswith("-html") and f'src="{{{{ {rec}[0].image }}}}"' in m["descriptor"]["html"]["html"]
+                            for m in mods))
+        self.assertIn(f"{rec}[5].title", json.dumps(bee))
+        swaps = plan["changes"][-1]["after"]["personalised_sections"]
+        self.assertEqual([s.get("section") or s.get("code") for s in swaps], [gid, "SAVE20"])
+        self.assertEqual(rendered["undefined_references"], [])
+        self.assertIn("Use code TEST-WELC", rendered["visible_text_preview"])
+        self.assertEqual(rendered["visible_text_preview"].count("Test Shirt $98.00"), 6)
+        # the swaps are lines of the step-6 plan, and the voucher line warns about previews
+        warns = plan["changes"][-1]["warnings"]
+        self.assertTrue(any(w.startswith(f"Personalised: Picked For You -> recommendations 65f0a1b2c3d4e5f6a7b8c9d0 (6 slots)") for w in warns), warns)
+        self.assertTrue(any("code SAVE20 -> voucher pool Welcome 20" in w and "preview link or a test send" in w for w in warns), warns)
+        names = [r["metadata"]["name"] for r in bee["page"]["rows"]]
+        self.assertIn("Recommendations - Picked For You", names)
+
+    def test_bad_personalise_entries_are_refused(self):
+        export = self.rec_grid()
+        report = self.analyze(export)
+        ok = self.approve(report)["grid-1"]
+        cases = [({"sections": {"grid-9": ok}}, "no product grid 'grid-9'"),
+                 ({"sections": {"grid-1": {**ok, "recommendations": "abc') }}{{ x"}}}, "recommendation engine ID"),
+                 # review: Unicode look-alikes of an ID's characters are refused (ASCII hex only)
+                 ({"sections": {"grid-1": {**ok, "recommendations": "65f0a1b2c3d4e5f6a7b8c9d\u0430"}}}, "recommendation engine ID"),
+                 ({"sections": {"grid-1": {**ok, "fields": {"title": "x'}}"}}}}, "invalid field"),
+                 # review: names are an allow-list now, so __class__ and the like are refused
+                 ({"sections": {"grid-1": {**ok, "fields": {"title": "__class__"}}}}, "invalid field"),
+                 ({"sections": {"grid-1": {**ok, "fields": {"title": "title.__init__"}}}}, "invalid field"),
+                 ({"vouchers": {"NOPE99": "Pool"}}, "isn't in the email's text"),
+                 ({"vouchers": {"SAVE20": "Po'ol"}}, "invalid code or pool"),
+                 ({"vouchers": {"SAVE20": "__globals__"}}, "invalid code or pool")]
+        for pers, expect in cases:
+            _, result, _, _, plan, _ = self.convert(export, meta=self.meta(personalise=pers))
+            self.assertFalse(result["ok"], pers)
+            self.assertIn(expect, " ".join(result["errors"]), pers)
+            self.assertEqual(plan["changes"][-1]["status"], "blocked")
+
+    def test_approval_is_for_one_grid_not_a_batch(self):
+        """Review: an entry approved for one email's "Picked For You" grid personalised another email's grid in the
+        same position. Entries live in meta.json, per email, and record the heading and slot count approved."""
+        report = self.analyze(self.rec_grid())
+        approved = self.approve(report)
+        other = self.rec_grid(heading="Our staff favourites")
+        _, result, html, _, plan, _ = self.convert(other, meta=self.meta(personalise={"sections": approved}))
+        self.assertFalse(result["ok"])
+        self.assertIn("was approved for 'Picked For You' with 6 slot(s), but this email's grid-1 is 'Our staff favourites'",
+                      " ".join(result["errors"]))
+        self.assertEqual(plan["changes"][-1]["status"], "blocked")
+        # an entry without the approved heading and slots isn't accepted either
+        bare = {"grid-1": {"recommendations": "65f0a1b2c3d4e5f6a7b8c9d0"}}
+        _, result, _, _, _, _ = self.convert(self.rec_grid(), meta=self.meta(personalise={"sections": bare}))
+        self.assertFalse(result["ok"])
+        # and mapping.json can't carry sections any more: they're ignored there, so nothing is swapped unasked
+        _, result, html, _, _, _ = self.convert(self.rec_grid(), mapping=self.mapping(sections=approved, vouchers={"SAVE20": "P"}))
+        self.assertTrue(result["ok"], result["errors"])
+        self.assertNotIn("recommendations(", html)
+        self.assertNotIn("vouchers[", html)
+
+    def test_recommendation_row_name_with_a_tag_in_the_heading(self):
+        """Review: the row name skipped clean(), so a heading with a merge tag showed a placeholder."""
+        export = self.rec_grid(heading="Picked for you, *|FNAME|*")
+        export.write_text(export.read_text(encoding="utf-8").replace("{{ consent.page }}", "*|UNSUB|*"), encoding="utf-8")
+        report = self.analyze(export, esp="mailchimp")
+        self.assertEqual(report["personalisation_candidates"][0]["heading_above"], "Picked for you, …")
+        _, result, _, payload, _, _ = self.convert(export, meta=self.meta(personalise={"sections": self.approve(report)}), esp="mailchimp")
+        self.assertTrue(result["ok"], result["errors"])
+        names = [r["metadata"]["name"] for r in json.loads(payload["nodes"][-1]["design"]["data"]["beefree_template"])["page"]["rows"]]
+        self.assertIn("Recommendations - Picked for you", names)
+        self.assertFalse(any("⟦" in n for n in names), names)
+
+    def test_struck_price_and_extra_text_are_left_and_reported(self):
+        src = ('<html><body><table width="600"><tr>' + "".join(
+            f'<td width="50%"><img src="https://img.example.com/{n}.jpg" width="280"><p>Brand {n}</p><p>Shirt {n}</p>'
+            f'<p><s>$120.00</s> $98.00</p></td>' for n in range(2)) +
+            '</tr><tr><td><p><a href="{{ consent.page }}">Unsubscribe</a> Example Co, 123 Example St</p></td></tr></table></body></html>')
+        export = self.fixture("struck.html", src)
+        report = self.analyze(export)
+        pers = {"sections": self.approve(report, engine="0123456789abcdef01234567", fields={"url": None})}
+        _, result, html, _, _, _ = self.convert(export, meta=self.meta(personalise=pers))
+        self.assertTrue(result["ok"], result["errors"])
+        self.assertIn("<s>$120.00</s>", html)
+        self.assertIn("recommendations('0123456789abcdef01234567', 2, fill_with_random=true)[1].price", html)
+        self.assertIn("Shirt 0", html)          # the first line became the title; the second is reported
+        self.assertNotIn("Brand 0", html)
+        warn = " ".join(result["warnings"])
+        self.assertIn("'Shirt 0'", warn)
+        self.assertIn("price '$120.00'", warn)
+
     def test_product_card_keeps_title_link(self):
         src = ('<html><body><table width="600"><tr><td><a href="https://example.com/p/1"><img src="https://example.com/1.jpg" '
                'width="200"><br>Trail Boots</a></td></tr><tr><td><p><a href="{{ consent.page }}">Unsubscribe</a> '
