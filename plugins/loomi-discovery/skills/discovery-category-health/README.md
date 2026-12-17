@@ -30,7 +30,6 @@ Both scripts use only the Python standard library and never touch the network. T
 
 - Category names often repeat across departments, so the skill names categories by path.
 - `filter_preset="lowest_converting"` returned no rows in testing, so the skill sorts by conversion instead.
-- Passing `simple_debug=false` to the product grid caused HTTP 500 errors in testing, so the skill leaves it on and keeps `fl` and `rows` small.
 - The product performance report has no category filter, so buried-product checks match products by ID and cover only the products in the pages fetched.
 - Audience-targeted category rules don't show in the default product grid. The rule list doesn't show their audience either, so the skill fetches rule details with `get_ranking_rule`.
 - Impact estimates are upper bounds, not forecasts.

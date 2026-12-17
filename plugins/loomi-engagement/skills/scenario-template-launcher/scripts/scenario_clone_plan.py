@@ -207,10 +207,13 @@ def walk(obj, refs, node, ctx):
         for k, v in sorted(obj.items()):
             if k == "consent_category" and isinstance(v, str):
                 refs.add("consent_category", v, node)
-            elif k == "tracking_consent_categories" and isinstance(v, list):
-                for c in v:
-                    if isinstance(c, str):
+            elif k == "tracking_consent_categories" and isinstance(v, (dict, list)):
+                # {"open": id or null, "click": id or null} on email; a list in older responses
+                for c in (v.values() if isinstance(v, dict) else v):
+                    if isinstance(c, str) and c:
                         refs.add("consent_category", c, node)
+            elif k == "consent_category_tracking" and isinstance(v, str) and v:
+                refs.add("consent_category", v, node)
             elif k == "frequency_policy" and isinstance(v, str):
                 refs.add("frequency_policy", v, node)
             elif str(k).endswith("integration_id") and isinstance(v, str):

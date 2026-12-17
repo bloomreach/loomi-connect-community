@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery; optionally Engagement catalogs) and a client whose model can view images (vision); falls back to text-only when images can't be viewed. Python 3 is optional, for the bundled script.
 metadata:
   author: bloomreach
-  version: "0.1.5"
+  version: "0.1.6"
   products: discovery,engagement
   access: read-only
 ---
@@ -50,7 +50,7 @@ Ask the user for:
 ### Rules for calling the tools
 
 - **One call at a time.** Discovery allows 3 requests per second per user. On a 429 or 500, wait a few seconds and retry once.
-- **Product grid**: always pass `fl` and `extra_params={"facet":"false"}`, keep `rows` small, never pass `simple_debug=false` (HTTP 500). Fields that don't exist are silently skipped by `fl`.
+- **Product grid**: always pass `fl` and `extra_params={"facet":"false"}`, keep `rows` small. Fields that don't exist are silently skipped by `fl`.
 - **Never repeat** `auth_key` URLs (`feUrl`, `sqApiUrl`), editor emails in synonym lists (`lastModifiedBy`), or internal fields such as `margin` and `cost`.
 
 ### Running the scripts

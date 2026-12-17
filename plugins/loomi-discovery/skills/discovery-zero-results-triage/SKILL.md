@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery). Python 3 is optional, for the bundled scripts.
 metadata:
   author: bloomreach
-  version: "0.3.1"
+  version: "0.3.2"
   products: discovery
   access: read-only
 ---
