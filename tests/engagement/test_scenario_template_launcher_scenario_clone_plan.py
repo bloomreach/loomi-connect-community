@@ -151,6 +151,19 @@ class FixList(unittest.TestCase):
         self.assertNotIn(("catalog", "products"), fixes)
         self.assertNotIn(("catalog", "get"), fixes)
 
+    def test_tracking_consent_categories_object_is_checked(self):
+        # email nodes return tracking consent as {"open": id or null, "click": id or null}; older responses had a list
+        src = json.loads((FX / "source.json").read_text(encoding="utf-8"))
+        nodes = src["result"]["data"]["nodes"]
+        node = next(n for n in nodes if n.get("consent_category") == "newsletter")
+        node["tracking_consent_categories"] = {"open": "email_tracking", "click": None}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "source.json"
+            path.write_text(json.dumps(src), encoding="utf-8")
+            fixes = {(f["kind"], f["ref"]) for f in plan(source=path)["fix_list"]}
+        self.assertIn(("consent_category", "email_tracking"), fixes)
+        self.assertNotIn(("consent_category", "None"), fixes)
+
     def test_fix_list_is_sorted_by_priority(self):
         order = [f["priority"] for f in plan()["fix_list"]]
         self.assertEqual(order, sorted(order, key=["high", "medium", "low"].index))

@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.6"
+  version: "0.1.7"
   products: discovery
   access: read-only
 ---
@@ -53,7 +53,7 @@ You need the account, and optionally a site and a date range. The default traffi
 ### Rules for calling the tools
 
 - **Make calls one at a time.** Discovery reads allow 3 requests per second, shared with everything else the user runs. Parallel product grid calls can return HTTP 500. On a 429 or 500, wait a few seconds and retry once.
-- **Keep product grid responses small.** Pass `rows=1` and `fl="pid"`. Leave facets on: the category facet is what shows overlaps. Don't pass `simple_debug=false`; it caused HTTP 500 errors in testing.
+- **Keep product grid responses small.** Pass `rows=1` and `fl="pid"`. Leave facets on: the category facet is what shows overlaps.
 - **Save responses to files** when the client offers to, and keep them for the script below.
 - **Never repeat personal data.** Dynamic category records include `createdBy` and `lastModifiedBy`, which are often email addresses. Grid debug output includes internal URLs with keys. Leave all of these out of the report.
 

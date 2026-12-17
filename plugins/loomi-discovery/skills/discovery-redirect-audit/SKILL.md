@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.6"
+  version: "0.1.7"
   products: discovery
   access: read-only
 ---
@@ -45,7 +45,7 @@ You need the account, and optionally a site. The default traffic window is the l
 
 - **Make every call one at a time.** Discovery reads allow 3 requests per second per user, shared with everything else the user runs. On HTTP 429 (or a 500 from the product grid), wait 2–5 seconds and retry once.
 - **Don't fetch destination URLs** unless your client has a web-fetch tool and the user agrees. Loomi Connect can't load web pages. Without fetching, judge URLs on their shape only, and say in the output that destinations weren't loaded.
-- **Keep product grid responses small:** `fl="pid,title"`, `rows=5`, `extra_params={"facet": "false"}`. Don't pass `simple_debug=false` (it returns HTTP 500).
+- **Keep product grid responses small:** `fl="pid,title"`, `rows=5`, `extra_params={"facet": "false"}`.
 - **If the client saves responses to files, keep them.** `scripts/redirect_checks.py` reads them.
 - **Never repeat personal data.** Redirect lists and details include editor email addresses (`lastModifiedBy`, `user`). Leave them out of the output.
 

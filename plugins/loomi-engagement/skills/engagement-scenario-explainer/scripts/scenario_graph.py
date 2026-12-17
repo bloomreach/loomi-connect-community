@@ -128,6 +128,16 @@ def summarise_node(n):
     return f"{node_label(n)}" + (f": {'; '.join(bits)}" if bits else "")
 
 
+def tracking_consent(n):
+    """Consent categories a message node uses for tracking opens and clicks: tracking_consent_categories is
+    {"open": id or null, "click": id or null} on email nodes (a list in older responses); consent_category_tracking
+    is the older single value, returned as null on email now."""
+    tc = n.get("tracking_consent_categories")
+    found = list(tc.values()) if isinstance(tc, dict) else list(tc) if isinstance(tc, list) else []
+    found.append(n.get("consent_category_tracking"))
+    return sorted({c for c in found if isinstance(c, str) and c})
+
+
 def collect_refs(nodes):
     refs = []
     for n in nodes:
@@ -140,6 +150,8 @@ def collect_refs(nodes):
             refs.append((n["id"], "template", n["template_id"]))
         if n.get("consent_category"):
             refs.append((n["id"], "consent_category", n["consent_category"]))
+        for c in tracking_consent(n):
+            refs.append((n["id"], "consent_category", c))
         for s in n.get("steps") or []:
             if isinstance(s, dict) and s.get("id"):
                 refs.append((n["id"], f"{n.get('type')}-step", s["id"]))

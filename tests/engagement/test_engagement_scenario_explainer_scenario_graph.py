@@ -68,6 +68,23 @@ class ScenarioGraphTest(unittest.TestCase):
         self.assertIn('[3] limit "Cap" leads nowhere', warnings)
         self.assertNotIn('[4] limit "Cap ok" leads nowhere', warnings)
 
+    def test_tracking_consent_categories_are_checked(self):
+        data = json.loads((FIXTURES / "scenario_splits.json").read_text(encoding="utf-8"))
+        email = next(n for n in data["data"]["nodes"] if n["type"] == "send-email-action")
+        email["consent_category"] = "newsletter"
+        email["tracking_consent_categories"] = {"open": "email_tracking", "click": None}
+        email["consent_category_tracking"] = None
+        with tempfile.TemporaryDirectory() as tmp:
+            scen, consent = Path(tmp) / "scenario.json", Path(tmp) / "consent.json"
+            scen.write_text(json.dumps(data), encoding="utf-8")
+            consent.write_text(json.dumps({"success": True, "data": {"categories": [{"id": "newsletter"}]}}),
+                               encoding="utf-8")
+            r = run(scen, "--consent", consent)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"node {email['id']}: consent_category newsletter [ok]", r.stdout)
+        self.assertIn(f"node {email['id']}: consent_category email_tracking [MISSING]", r.stdout)
+        self.assertNotIn("consent_category None", r.stdout)
+
     def test_error_response(self):
         r = run(FIXTURES / "denied.json")
         self.assertEqual(r.returncode, 1)

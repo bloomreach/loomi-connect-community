@@ -71,9 +71,9 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
 - `get_pixel_health_status` windows end now, not when the dashboard data ends. Taking 336 hours minus 168 hours gives the previous week.
 
 **Product grid** (`search_discovery_product_grid_insights`)
-- `simple_debug=false` returns **HTTP 500**. Leave it at the default. **(bug?)**
+- `simple_debug=false` works and leaves out the `debug` block, which carries the rule IDs, synonym expansion and per-product scores. For one row with facets off, the response was about 600 characters without it and about 10,000 with it. Keep the default (on) whenever a skill reads anything under `debug`. (It returned HTTP 500 in earlier testing; checked working 2026-12-17.)
 - Parallel calls sometimes return HTTP 500.
-- `extra_params={"facet":"false"}` makes responses smaller, but they're still large.
+- `extra_params={"facet":"false"}` makes responses smaller, but they're still large. The JSON boolean `{"facet": false}`, which the guide now suggests, works the same (2026-12-17).
 - **Filtering with `fq`:**
   - `AND` inside one `fq` string returns 0 results. Pass a list, `extra_params={"fq": [...]}`, which ANDs the filters. `OR` works.
   - `fq` on `title` returns 0 results.
@@ -279,6 +279,7 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
 
 **Campaigns and on-site**
 - There's no tool for campaign stats. Calculate metrics from the `campaign` event.
+- **Tracking consent on email** (opens and clicks) is `tracking_consent_categories: {"open": <category id or null>, "click": <category id or null>}`, on email campaigns and on scenario `send-email-action` nodes, with `tracking_consent_categories_fallback: {"open": <bool>, "click": <bool>}` beside it. The older `consent_category_tracking` comes back `null` on email, so a `null` there doesn't mean tracking consent is unset. An update must send both objects back exactly as fetched. Setting a category needs the workspace's tracking-consent module. (From the `search_email_campaigns` description and the email-template and scenario-write guides, 2026-12-17; the scenario-node shape not yet seen live.)
 - `campaign` event `status` values seen live for email: `enqueued`, `delivered`, `opened`, `clicked`, `hard_bounced`, `soft_bounced`, `unsubscribed`, `complained` (no `sent`). SMS, push and WhatsApp have `sent` and no `delivered`. `action_type` for push is `mobile notification` / `browser notification`, with spaces. Some projects spell statuses `hard_bounce`, `soft_bounce` and `unsubscribe`; accept both spellings.
 - `campaign_trigger` and `sender` were null on every email `campaign` event on a demo project. To split scenario sends from one-off campaigns, match `campaign_id` against `search_scenarios`.
 - Customers who unsubscribed in a window may have no delivered email in it (opt-outs from other sources), so "received and unsubscribed" can be 0.

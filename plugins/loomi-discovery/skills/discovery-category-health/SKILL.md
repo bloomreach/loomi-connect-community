@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Discovery).
 metadata:
   author: bloomreach
-  version: "0.1.6"
+  version: "0.1.7"
   products: discovery
   access: read-only
 ---
@@ -38,7 +38,6 @@ You need the account, and optionally a site and a date range. The default is the
 
 - **Make calls one at a time.** Discovery allows 3 requests per second. Parallel calls hit that limit (HTTP 429), and parallel product grid calls can return HTTP 500 errors. On a 429 or 500, wait a few seconds and retry once.
 - **Keep product grid responses small.** Always pass `fl` (for example `pid,title,brand,price`). Each result row carries a long debug explanation, so 200 rows is about 400,000 characters. Use `rows=1` when you only need the product count.
-- **Don't pass `simple_debug=false`** to the product grid. In testing, it made category requests fail with HTTP 500.
 - **Large responses.** The category table, the product table and large grids are often saved to a file by the client. Read only the fields you need, or pass the files to the scripts below.
 
 ### Running the scripts

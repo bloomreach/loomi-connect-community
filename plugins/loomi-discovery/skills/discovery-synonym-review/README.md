@@ -29,6 +29,5 @@ See [examples/example-apparel.md](examples/example-apparel.md) for a full exampl
 
 - Accounts can have tens of thousands of Bloomreach-generated synonyms. The skill reviews only the newest ones from the list, and finds the rest through the queries that matter.
 - Product grid responses are very large. The skill asks for few fields and rows, turns off facets, and includes `scripts/grid_summary.py` (standard library only) to summarise a saved response.
-- `simple_debug=false` returned HTTP 500 errors in testing, so the skill doesn't use it.
 - The meaning of `groupSynonym` (two-way group) was inferred from the data, and not confirmed against the synonyms guide.
 - Revenue figures are upper bounds, not forecasts.
