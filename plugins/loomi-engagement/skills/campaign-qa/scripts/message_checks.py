@@ -45,6 +45,8 @@ GSM7 = set("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&
            "¿abcdefghijklmnopqrstuvwxyzäöñüà")
 GSM7_EXT = set("^{}\\[~]|€\f")
 SMART = set("‘’“”–—…")
+# A shared block or snippet rendered into the template: {{ block('id') }}, {{- snippet("id", {...}) -}}.
+INCLUDE = re.compile(r"\{\{-?\s*(block|snippet)\s*\(\s*(['\"])([^'\"]+)\2")
 
 
 def fail(msg):
@@ -443,20 +445,42 @@ def check_email(rep, m, regions):
     elif pre.lower() == subject.lower():
         rep.add("nitpick", "preheader_repeats_subject", "Preheader repeats the subject", "preheader", pre)
     low = html.lower()
-    unsub = "email.unsubscribe" in low or "consent.page" in low or any(
-        re.search(r"unsubscribe|opt[\s-]?out|preferences", (l.get("text") or "") + " " + (l.get("href") or ""), re.I) for l in p.links)
-    if not unsub:
+    # A link or include inside an HTML or Jinja comment never reaches the customer, so neither counts.
+    live = re.sub(r"\{#.*?#\}|<!--.*?-->", "", html, flags=re.S)
+    lp = p
+    if live != html:
+        lp = EmailHTML()
+        lp.feed(live)
+    unsub = "email.unsubscribe" in live.lower() or "consent.page" in live.lower() or any(
+        re.search(r"unsubscribe|opt[\s-]?out|preferences", (l.get("text") or "") + " " + (l.get("href") or ""), re.I) for l in lp.links)
+    # Only this template's HTML is here; a block or snippet it renders (often the footer) isn't.
+    included = sorted({f"{match.group(1)}('{match.group(3)}')" for match in INCLUDE.finditer(live)})
+    if not unsub and included:
+        rep.add("blocker", "unsubscribe_unverified",
+                "No unsubscribe or preference-centre link in the template itself. Check "
+                f"{', '.join(included)}. Keep NO-GO until a link is confirmed for this version.",
+                "body", ", ".join(included))
+    elif not unsub:
         rep.add("blocker", "unsubscribe_missing", "No unsubscribe or preference-centre link", "body")
     if not ("project_variables" in low and "address" in low) and not any(re.search(a, text, re.I if i == 0 else 0)
                                                                          for i, a in enumerate(ADDRESS)):
         rep.add("warning", "address_not_found",
                 "No postal address found in the text. A missing address is a blocker (CAN-SPAM); check the footer, "
-                "it may be in a format this check doesn't recognise", "body")
+                "it may be in a format this check doesn't recognise"
+                + (f", or in the included {', '.join(included)}" if included else ""), "body")
     if "email.view" not in low and not re.search(r"view (?:it )?(?:in (?:your|a) browser|online)|web version", text, re.I):
         rep.add("nitpick", "view_online_missing", "No view-in-browser link", "body")
-    if "CA" in regions and not (re.search(r"mailto:|tel:", low) or re.search(r"\+?\d[\d ().-]{8,}\d", text)
-                                or any(re.search(r"contact", (l.get("text") or "") + (l.get("href") or ""), re.I) for l in p.links)):
-        rep.add("blocker", "casl_contact", "Canada (CASL): no phone number, email address or contact link for the sender", "body")
+    # Digits in an include's ID or parameters aren't a phone number.
+    shown = re.sub(r"\{\{-?\s*(?:block|snippet)\s*\(.*?\)[^{}]*\}\}", " ", visible_text(lp.text), flags=re.S)
+    if "CA" in regions and not (re.search(r"mailto:|tel:", live.lower()) or re.search(r"\+?\d[\d ().-]{8,}\d", shown)
+                                or any(re.search(r"contact", (l.get("text") or "") + (l.get("href") or ""), re.I) for l in lp.links)):
+        if included:
+            rep.add("blocker", "casl_contact_unverified",
+                    "Canada (CASL): no phone number, email address or contact link in the template itself. Check "
+                    f"{', '.join(included)}. Keep NO-GO until one is confirmed for this version.",
+                    "body", ", ".join(included))
+        else:
+            rep.add("blocker", "casl_contact", "Canada (CASL): no phone number, email address or contact link for the sender", "body")
     if not m["sender_name"] or not m["sender_email"]:
         rep.add("warning", "sender_missing", "Sender name or email isn't set on the message; confirm the project default applies", "settings")
     no_alt = [i for i in p.images if i["alt"] is None]

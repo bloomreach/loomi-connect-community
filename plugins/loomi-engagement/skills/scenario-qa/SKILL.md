@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Engagement). Live link checks need a client that can make web requests.
 metadata:
   author: jeffbird13-bloomreach
-  version: "1.3.0"
+  version: "1.3.1"
   products: engagement
   access: read-only
 ---
@@ -54,6 +54,7 @@ Loomi Connect tools this skill uses:
 | `get_event_schema`, `get_customer_property_schema`, `get_mapping` | Check that referenced events and properties exist |
 | `search_aggregates`, `search_catalogs`, `search_recommendations` | Check that referenced assets exist |
 | `get_consent_settings`* | Check consent categories |
+| `search_email_blocks`*, `search_snippets`* | Read a shared footer the template includes, when the script can't confirm the unsubscribe link or Canada contact |
 | `list_customers`, `get_customer_properties`, `list_customer_events` | Sample profiles for Jinja rendering |
 
 \* If a tool isn't listed in the client, find it with the Loomi Connect `search_tools` tool and run it with `call_tool`. Use read tools only: `search_tools` also returns write tools; never call them.
@@ -99,6 +100,8 @@ Run the static checks on the saved results, one file per fetch:
 ```bash
 python3 <this skill's folder>/scripts/message_checks.py <work>/node-12.json <work>/node-15.json --regions <US,US-TX,CA> --brand <brand name> --out <work>/findings.json
 ```
+
+Before reporting, resolve every `unsubscribe_unverified` and `casl_contact_unverified` in the full findings using [Email compliance](references/message-checks.md#email-compliance). Keep unresolved cases at **NO-GO**. Recalculate affected counts and verdicts after verified checks, including any overall verdict.
 
 It accepts a whole scenario fetched with `include_node_designs=true` too; add `--node-ids 12,15` to limit it to some steps. It checks every email, SMS and push step (each translation) and returns findings with severity, `links_to_load` (unique URLs, primary first), `links_needing_render`, and `not_checked` for channels it doesn't cover (WhatsApp, RCS, web push, app inbox, webhooks). It doesn't know the scenario's trigger, so check `event.*` references against the trigger event yourself. Then do the **By hand** checks in [references/message-checks.md](references/message-checks.md). If scripts can't run here, do every check in that file by hand.
 

@@ -6,7 +6,7 @@ One pre-send check of everything a Bloomreach Engagement project is about to sen
 |---|---|
 | **Products** | Engagement |
 | **Access** | Read-only |
-| **Loomi Connect tools** | `list_cloud_organizations`, `list_projects`, `get_campaign_calendar`, `search_email_campaigns`, `search_sms_campaigns`, `search_scenarios`, `search_segmentations`, `get_frequency_policies` |
+| **Loomi Connect tools** | `list_cloud_organizations`, `list_projects`, `get_campaign_calendar`, `search_email_campaigns`, `search_sms_campaigns`, `search_scenarios`, `search_segmentations`, `get_frequency_policies`, `search_email_blocks`, `search_snippets` |
 | **Other requirements** | Python 3 for the scripts (standard library only). Live link checks need a web-fetch or browser tool. |
 | **Tested with** | Claude Code |
 | **Maintainer** | @bloomreach |
