@@ -831,6 +831,8 @@ def analyze(path, out_dir, esp_arg=None):
         "hidden_elements_dropped": hidden_dropped,
         "fonts_used": sorted(set(f.split(",")[0].strip(" '\"") for f in fonts_all)),
         "hardcoded_codes": codes,
+        "personalisation_candidates": [{**g, "slots_preview": [{k: restore(v, tokens) for k, v in x.items()} for x in g["slots_preview"]]}
+                                       for g in bee_emit.find_sections(rows)],
         "placeholder_copy": bool(re.search(r"lorem ipsum|\bHEADLINE\b|ADD YOUR CTA|Product Title|Your text here", plain, re.I)),
         "warnings": sorted(set(warnings + (["This looks like a sent copy: it holds recipient data (see personal_data_from_sent_copy). "
                                             "It can't be pushed until those values are replaced with template tokens"] if personal else []))),
