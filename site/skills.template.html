@@ -74,6 +74,7 @@ input[type=search]{flex:1 1 240px;min-width:0;font:inherit;padding:9px 12px;bord
 .sk p{margin:2px 0 0;color:var(--muted);font-size:15px;grid-column:2}
 .dl{margin-left:auto;font:600 12px var(--mono);color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:3px 7px}
 .dl:hover{border-color:var(--link-line)}
+.sk .ver{margin:0;font:12px var(--mono);color:var(--muted);grid-column:2}
 .wtag{font:600 11px/1 var(--mono);padding:4px 7px;border-radius:4px;text-transform:uppercase;letter-spacing:.05em;color:var(--write);background:var(--write-bg)}
 footer .wrap{padding-block:24px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 @media (max-width:600px){.prow{grid-template-columns:1fr 54px}.pname{grid-column:1/-1}.sk{grid-template-columns:1fr}.sk p{grid-column:1}}
@@ -117,6 +118,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const COLORS={"loomi-engagement":"var(--eng)","loomi-discovery":"var(--disc)","loomi-platform":"var(--plat)","loomi-product-data":"var(--prod)","loomi-playbooks":"var(--play)"};
 const label=p=>({"loomi-discovery":"search","loomi-engagement":"marketing"})[p]||p.replace("loomi-","");
 const W=D.skills.filter(s=>s.writes).length;
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function ver(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s.updated||"");
+  const bits=[s.version?`v${esc(s.version)}`:"",m?`updated ${+m[3]} ${MONTHS[m[2]-1]} ${m[1]}`:""].filter(Boolean);
+  return bits.length?`<p class="ver">${bits.join(" · ")}</p>`:"";}
 $("title").innerHTML=`<em>${D.skills.length}</em> skills across ${D.plugins.length} plugins`;
 $("lede").innerHTML=`${D.skills.length-W} only read. ${W} can change something, and each of those shows exactly what it will change and waits for a yes. Using claude.ai or ChatGPT? Download a skill's <b>.zip</b> and follow the <a href="quickstart.html">quickstart</a>.`;
 $("foot").textContent=`Generated from each skill's SKILL.md. Tool list checked ${D.toolsChecked}.`;
@@ -132,7 +137,7 @@ $("q").oninput=render;
 function render(){const t=$("q").value.trim().toLowerCase();
   const rows=D.skills.filter(s=>(plugin==="all"||s.plugin===plugin)&&(!wonly||s.writes)&&(!t||s.name.includes(t)||s.summary.toLowerCase().includes(t)));
   $("count").textContent=rows.length+" of "+D.skills.length;
-  $("list").innerHTML=rows.map(s=>`<div class="sk"><div class="pl" style="color:${COLORS[s.plugin]}">${esc(label(s.plugin))}</div><h3><a href="${D.repo}/tree/main/plugins/${esc(s.plugin)}/skills/${esc(s.name)}">${esc(s.name)}</a>${s.writes?'<span class="wtag">writes</span>':''}<a class="dl" href="downloads/${esc(s.name)}.zip" download aria-label="Download ${esc(s.name)} as a zip">.zip</a></h3><p>${esc(s.summary)}</p></div>`).join("")
+  $("list").innerHTML=rows.map(s=>`<div class="sk"><div class="pl" style="color:${COLORS[s.plugin]}">${esc(label(s.plugin))}</div><h3><a href="${D.repo}/tree/main/plugins/${esc(s.plugin)}/skills/${esc(s.name)}">${esc(s.name)}</a>${s.writes?'<span class="wtag">writes</span>':''}<a class="dl" href="downloads/${esc(s.name)}.zip" download aria-label="Download ${esc(s.name)} as a zip">.zip</a></h3><p>${esc(s.summary)}</p>${ver(s)}</div>`).join("")
     ||'<p style="color:var(--muted);padding:12px 0">No skills match. Clear the search or pick another plugin.</p>';}
 render();
 </script>

@@ -7,7 +7,7 @@
 
 Everything comes from the repo: each skill's SKILL.md frontmatter, the plugin manifests,
 docs/published-tools.txt (refreshed with scripts/update_published_tools.py) and, for the
-website only, the git history for the contributor list. Never edit SKILLS.md or docs/tool-areas.json by hand.
+website only, the git history for the contributor list and each skill's last-changed date. Never edit SKILLS.md or docs/tool-areas.json by hand.
 Standard library only; no network access.
 """
 import argparse
@@ -98,6 +98,7 @@ def collect(root):
             "name": fields.get("name", path.parent.name),
             "writes": meta.get("access") == "writes",
             "products": meta.get("products", ""),
+            "version": str(meta.get("version", "")),
             "summary": first_sentence(fields.get("description", "")),
             "text": skill_text(path.parent),
         })
@@ -242,6 +243,26 @@ def contributors(root):
     return result
 
 
+def skill_dates(root):
+    """{skill name: date (YYYY-MM-DD) of the last commit that changed anything in its folder}, from one pass over the
+    git history. A skill with no commit (or no git) is left out, and the site shows no date for it."""
+    try:
+        log = subprocess.run(["git", "log", "--format=\x1d%cs", "--name-only", "--", "plugins"],
+                             cwd=root, capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return {}
+    dates = {}
+    for entry in log.split("\x1d"):
+        lines = [l.strip() for l in entry.strip().splitlines() if l.strip()]
+        if not lines:
+            continue
+        for path in lines[1:]:
+            parts = path.split("/")
+            if len(parts) > 4 and parts[0] == "plugins" and parts[2] == "skills":
+                dates.setdefault(parts[3], lines[0])  # newest first, so the first date seen is the latest
+    return dates
+
+
 def inline_svg(path, extra_attrs=""):
     svg = path.read_text(encoding="utf-8")
     svg = re.sub(r"<\?xml[^>]*>\s*", "", svg)
@@ -274,8 +295,10 @@ def current_names(text):
 def render_site(root, data, outdir):
     site = root / "site"
     counts = plugin_counts(data)
+    dates = skill_dates(root)
     payload = {
-        "skills": [dict(s, summary=current_names(s["summary"])) for s in data["skills"]],
+        "skills": [dict(s, summary=current_names(s["summary"]), updated=dates.get(s["name"], ""))
+                   for s in data["skills"]],
         "plugins": [dict(data["plugins"][p], description=current_names(data["plugins"][p]["description"]), **counts[p])
                     for p in PLUGIN_ORDER],
         "tools": [{"name": t["name"], "area": t["area"], "skills": t["skills"]} for t in data["tools"]],
