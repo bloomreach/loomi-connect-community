@@ -99,6 +99,41 @@ class BuildSkillIndexTest(unittest.TestCase):
             self.assertIn("loomi-project-overview/SKILL.md", names)
             self.assertFalse([n for n in names if "__pycache__" in n or not n.startswith("loomi-project-overview/")])
 
+    def test_site_shows_each_skills_version_and_last_change(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            r = run(BUILD, "--check", "--site", Path(tmp) / "site", "--today", "2026-11-04")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            page = (Path(tmp) / "site" / "skills.html").read_text(encoding="utf-8")
+        payload = json.loads(re.search(r"const D=(\{.*?\});\n", page, re.S).group(1))
+        for s in payload["skills"]:
+            self.assertRegex(s["version"], r"^\d+\.\d+\.\d+$", s["name"])
+            self.assertRegex(s["updated"], r"^\d{4}-\d{2}-\d{2}$", s["name"])
+        self.assertIn('class="ver"', page)
+
+    def test_skill_dates_take_the_latest_commit_per_skill(self):
+        def git(cwd, *args, date=None):
+            env = {"GIT_AUTHOR_NAME": "T", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "T",
+                   "GIT_COMMITTER_EMAIL": "t@example.com", "PATH": __import__("os").environ.get("PATH", "")}
+            if date:
+                env["GIT_AUTHOR_DATE"] = env["GIT_COMMITTER_DATE"] = date
+            subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git(root, "init", "-q")
+            for name, date in (("alpha", "2026-01-02T10:00:00"), ("beta", "2026-02-03T10:00:00"),
+                               ("alpha", "2026-03-04T10:00:00")):
+                f = root / "plugins" / "p" / "skills" / name / "SKILL.md"
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(date, encoding="utf-8")
+                git(root, "add", "-A")
+                git(root, "commit", "-q", "-m", name, date=date)
+            (root / "README.md").write_text("x", encoding="utf-8")
+            git(root, "add", "-A")
+            git(root, "commit", "-q", "-m", "outside", date="2026-04-05T10:00:00")
+            self.assertEqual(self.b.skill_dates(root), {"alpha": "2026-03-04", "beta": "2026-02-03"})
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.b.skill_dates(Path(tmp)), {}, "no git history means no dates, not a failure")
+
     def test_tool_areas_is_up_to_date(self):
         self.assertEqual((ROOT / "docs" / "tool-areas.json").read_text(encoding="utf-8"), self.b.render_tool_areas(ROOT, self.data))
 
