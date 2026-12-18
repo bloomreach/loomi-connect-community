@@ -1,11 +1,11 @@
 ---
 name: engagement-experiment-readout
-description: Reads out A/B tests in Bloomreach Engagement using Loomi Connect, covering web experiments, A/B split nodes in scenarios and A/B tested email campaigns. It reports the variants, traffic split, sample sizes, primary metric (conversion, revenue or click), lift with a confidence interval, significance, and whether the test has run long enough, then recommends calling a winner, keeping it running (with how long) or stopping as inconclusive. Use when the user asks how an Engagement A/B test, experiment, split test or holdout is doing, which variant won, whether a result is significant, or how much longer to run a test.
+description: Reads out A/B tests in Bloomreach Engagement using Loomi Connect, covering web experiments, A/B split nodes in scenarios and A/B tested email campaigns. It reports the variants, traffic split, sample sizes, primary metric (conversion, revenue or click), lift with a confidence interval, significance, and whether the test has run long enough, then recommends calling a winner, keeping it running (with how long) or stopping as inconclusive. Use when the user asks how an Engagement A/B test, experiment, split test or holdout is doing, which variant won, whether a result is significant, or how much longer to run a test. For a full report on one test, with every metric, why it won and what it's worth, use engagement-ab-test-analytics.
 license: Apache-2.0
 compatibility: Requires the Loomi Connect MCP server (Bloomreach Engagement). Python 3 is optional, for the bundled statistics script.
 metadata:
   author: bloomreach
-  version: "0.1.5"
+  version: "0.1.6"
   products: engagement
   access: read-only
 ---
@@ -24,7 +24,7 @@ Every readout ends with one of **Call the winner**, **Keep running** (with an es
 
 Engagement has no A/B report tool in Loomi Connect, so the numbers come from **aggregate EQL counts** and the statistics are worked out by this skill. It never reads individual customers and never changes anything.
 
-For Discovery tests (search and category ranking rules), use `discovery-experiment-readout`. For a change made without a test, use `change-impact-tracker`.
+For a full report on one test (every metric by variant, several winners compared, revenue impact), use `engagement-ab-test-analytics`. For Discovery tests (search and category ranking rules), use `discovery-experiment-readout`. For a change made without a test, use `change-impact-tracker`.
 
 ## Before you start
 
