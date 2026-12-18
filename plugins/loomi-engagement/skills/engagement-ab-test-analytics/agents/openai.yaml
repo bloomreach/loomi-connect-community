@@ -1,0 +1,6 @@
+interface:
+  display_name: "Engagement A/B Test Analytics"
+  short_description: "Full A/B test results: every metric by variant, the winner, significance and revenue impact"
+policy:
+  # Read-only, so it can run without being called by name.
+  allow_implicit_invocation: true

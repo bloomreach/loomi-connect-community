@@ -356,6 +356,9 @@
     "discovery-zero-results-triage": [
       "discovery"
     ],
+    "engagement-ab-test-analytics": [
+      "engagement"
+    ],
     "engagement-ab-test-setup": [
       "engagement"
     ],

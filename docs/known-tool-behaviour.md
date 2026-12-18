@@ -245,6 +245,8 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
 - No tool returns the project's time zone. Read it from the day or month buckets of a breakdown.
 - `get_project_overview` returns `oldest_timestamp`, a cheap check of how far back the data goes.
 - EQL has no `count distinct`. `count first event` per breakdown row counts each customer once.
+- **Time between two events** works in a metric's `where`: `timestamp - first[event campaign timestamp where .campaign_id = "…"] < 604800`. Write `timestamp` with no dot. `.timestamp` parses and runs, but matches nothing and returns 0. `first[…]` and `last[…]` cover the customer's whole history, not only what came before the event being counted. (Run on a sandbox, 2026-12-17.)
+- `sum(event purchase .total_price * .total_price)` works, so the variance of order values can be worked out from `count`, `sum` and the sum of squares. One `select` can also hold several `count customers matching …` metrics, each with its own filter: five in one query were still "medium". (2026-12-17)
 - `has consent <category>` respects `execution_time`, so it gives the consent state as it was at a past date.
 - A breakdown `by customer id <identifier>` silently drops customers who don't have that identifier: one cohort returned 0 of 36 customers by `id registered` and all 36 by `id cookie`. Check identifier coverage first.
 - **Queries above the project's cost limit are rejected**, for example "cost score 79 (very_high) exceeds project limit of 70". A date window (`in last N days` or `since … until …`) and `grouping top N` bring most queries under it.
@@ -299,6 +301,7 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
   - `channel` takes more values than email and SMS: `pushmob`, `pushweb`, `appinbox`, `whatsapp`, `rcs` and `webhook` were all seen.
   - Recurring scenarios list one `times[]` entry per planned run in the window, so a daily flow shows 7 in a week.
 - `search_email_campaigns` returns standalone campaigns only.
+- With `include_design=True`, `search_email_campaigns` returns about 100,000 characters per email variant, so most apps save the result to a file. Each variant's content is in `split.variants[].design.data` (`subject`, `preheader`, `jinja_html`), and the campaign's own `design` repeats one of them. (2026-12-17)
 - `create_email_campaign` takes `design.type: "raw"` (HTML) only. It can't create a Visual Builder design.
 - `create_email_campaign` always creates a draft. `schedule` is required: `{"type": "now"}` means "send as soon as a person starts it", and the read-back shows `schedule: {"active": true, "type": "now"}` for a draft that isn't running.
   - `sender_name` and `sender_email` are required, and no tool returns the project's default sender; take one from an existing campaign.
@@ -342,6 +345,8 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
 - Webhook nodes have type `per-customer-webhook-action` and link authentication through `auth_integration_id`. `parametrized_parts.url` holds the filled-in URL, so a token in the query string appears there in plain text.
 - Scenario node fields sit at the top level of each node (`event`, `units`, `customer_filter` …), not under a `config` key.
 - A/B split outputs are numbered by each variant's `id`, not its position, and ids can have gaps. Personalised splits (`ab-split-contextual`) number variants from `0` and their outputs from `id + 1`. A `limit` node has output `1` (within the limit) and `2` (over it).
+- Contextual personalisation records who chose the variant in `variant_type` on the `split` event: `contextual personalisation` (AI) or `ABtest` (the random comparison group). The node's `traffic_distribution` holds the planned shares (`contextual_personalization`, `manual_ab_test`, `control_group`). One customer can get different variants on different runs.
+- In-app messages and in-app content blocks are tracked as `banner` events whose `banner_id` is the ID from `search_in_app_messages`, with `type` `in-app message` or `in-app content block`. `search_in_app_messages` lists only the variants: when their `percentage` adds up to less than 100, the rest goes to a control group tracked as `Control Group`. A variant's content is in `payload_html`.
 - Engagement saves a weekly or monthly `repeated-trigger` with `days: []` without complaint. Treat it as a warning, not an invalid scenario.
 - Webhook nodes keep request headers in plain text, in both `headers` and `parametrized_parts.headers`, and they often hold API tokens. Never repeat them. A full `update_scenario` must send them back unchanged, so start from the stored node.
 - `search_segmentations`, `search_aggregates`, `search_running_aggregates`, `search_predictions` and `search_expressions` list archived items too, flagged `archived: true`. They take no `archived` parameter. Conditions in live scenarios can still point at archived ones.
