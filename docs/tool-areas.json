@@ -369,6 +369,9 @@
       "engagement",
       "datahub"
     ],
+    "engagement-contextual-personalisation-report": [
+      "engagement"
+    ],
     "engagement-dependency-map": [
       "engagement"
     ],
