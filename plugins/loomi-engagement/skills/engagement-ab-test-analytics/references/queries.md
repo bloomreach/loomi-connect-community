@@ -56,8 +56,9 @@ select count first event <event>, count event <event> by row event <event>.varia
 ```
 
 - `contextual personalisation` means AI chose: **stop**, set `distribution` to `ai-chosen` and run no more queries. `ABtest` marks the random comparison group.
+- `test` and `winner` mark a scenario's automatic winner split: `test` during the evaluation period, `winner` once it has picked one. **Count only the `test` exposures**: add `and .variant_type = "test"` to `<test>` in every query from 2 on.
 - Only `null` means an ordinary A/B test. On a weblayer built from scratch it can also mean that its code doesn't record the type, so ask the user.
-- In a scenario, `variant_type` is on the `split` events. The messages have no `variant`: run the status scan once more with `by row event campaign.action_id` (or `action_name`) in place of the status, to see which message step each branch sends.
+- In a scenario, `variant_type` is on the `split` events. The scans filter on the scenario ID only, so **a scenario with two splits mixes them**: put the node in both metrics, `count first event campaign where .action_type = "split" and .action_id = <node id>` and the same for `count event`. A second condition in the final `where` is a parse error. The messages have no `variant`: run the status scan once more with `by row event campaign.action_id` (or `action_name`) in place of the status, to see which message step each branch sends.
 - A range of more than a year can be refused as `very_high`. Start with the 90 days after the test began. If the last days still have traffic, the test ran on: find its real dates with a monthly breakdown (`format year month`) and use them.
 
 If you don't know when the test ran, swap the status breakdown for `by row event <event> timestamp grouping top 60 format year month day`.
@@ -128,8 +129,10 @@ The four figures are `buyers`, `orders`, `revenue` and `revenue_sq`. The last on
 **Cross-check one variant** (medium) with a funnel:
 
 ```
-select count customers matching funnel(<event> where <test> and <exposed> and <variant> = "A" followed by purchase within 7 days) and not exists[event <event> where <test> and <variant> != "A"] by customer.country grouping top 1 with null
+select count customers by customer.country grouping top 1 with null customers matching funnel(<event> where <test> and <exposed> and <variant> = "A" followed by purchase since <start> until <end> within 7 days) and not exists[event <event> where <test> and <variant> != "A"]
 ```
+
+The dates go after the last step and before `within`. A reviewer ran it on a large project and it matched `buyers` exactly; it ran on a staging project too (December 2026).
 
 It should match `buyers`, or be a little higher when customers were exposed more than once: the funnel allows a new window after each exposure. It was 4% higher on an email test. On a web experiment, weblayer or in-app message, customers see it on every visit, so it can be far higher: 30% on a web experiment shown for 10 months. Then run it for every variant: the gap should be about the same in each. If it's lower than `buyers`, or the gaps differ, something is wrong.
 
@@ -141,6 +144,8 @@ Deliveries (or shows) per variant per day, one metric per variant and one breakd
 select count event <event> where <exposed> and <variant> = "A", count event <event> where <exposed> and <variant> = "B" by event <event> timestamp grouping top 100 format year month day where event <event>.campaign_id = "<campaign id>" since <start> until <end>
 ```
 
+- **Scenario split:** `<exposed>` is left out, so drop its `and` too: `count event campaign where .action_type = "split" and .action_id = <node id> and .variant = "A"`. Keep the split node in each metric, or a scenario with two splits mixes them. The final `where` keeps only the scenario ID.
+- **Automatic winner:** add `and .variant_type = "test"` to each metric, so only the evaluation period counts, and set `test_phase_only` to true.
 - Put the status and variant filters in each metric, as above. A second `event <event>.status = ...` after `and` in the final `where` is a parse error.
 - Buckets are Unix timestamps at midnight in the project's time zone.
 - Add the days up into a first and a last period for `traffic`. Steady shares mean that traffic never moved, whatever the campaign's settings say.

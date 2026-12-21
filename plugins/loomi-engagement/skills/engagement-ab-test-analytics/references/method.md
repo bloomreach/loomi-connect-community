@@ -30,6 +30,15 @@ A significant result can still mislead in three ways. The report says so without
 
 **Bounces** are compared too. A variant that bounces significantly more points to deliverability (sender, links, spam triggers), not content, and gets a warning.
 
+**Other steps that moved.** When nothing wins on the agreed metric but another step (clicks, a goal, average order; not opens) differs significantly, the headline says so in one sentence, and that it doesn't make a winner. Picking whichever metric came out best after the fact turns chance into a win.
+
+**Figures that may not be what they seem.** The report warns, without changing the decision, when:
+
+- a variant has fewer than `min_buyers_money` buyers: average order and revenue per customer are shown, with a note not to quote the difference;
+- more than `high_click_share` of a variant's customers clicked: link previews and security scanners can register clicks, which happened on an SMS test;
+- buyers average more than `orders_per_buyer_warn` orders in the window: one order may write a purchase event at each status change;
+- a test entered as `ongoing` comes with `days_since_last_send` longer than the attribution window: it is judged as a finished send.
+
 After rolling out a winner, keep a 5 to 10% holdout on the old version for a few weeks to confirm the gain lasts.
 
 ## Significance

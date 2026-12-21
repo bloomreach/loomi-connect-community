@@ -18,6 +18,9 @@
   "min_worthwhile_lift": 0.02,
   "fragile_p_ratio": 0.2,
   "not_worse_margin": 0.05,
+  "high_click_share": 0.3,
+  "orders_per_buyer_warn": 2.0,
+  "min_buyers_money": 30,
   "notes": {
     "alpha": "Two-sided significance level (0.05 = 95% confidence, the threshold in Bloomreach's A/B test evaluation guide). Divided by the number of comparisons when there are more than two variants.",
     "power": "Chance of detecting min_lift if it is real, used for the sample size.",
@@ -36,6 +39,9 @@
     "whole_weeks_days": "Below this many days, an ongoing test that isn't a whole number of weeks gets a warning that weekdays aren't evenly covered. Over a longer run one extra weekday barely matters.",
     "min_worthwhile_lift": "A significant winner whose lift is below this (0.02 = 2%) is called real but small, so the user checks it is worth the change. Big sends make tiny lifts significant. Our choice, not Bloomreach guidance.",
     "fragile_p_ratio": "A winner whose p-value is above alpha times this (0.2: p over 0.01 at 95%) only just passed. Winners that only just pass usually do worse after rollout (the winner's curse), so the report says to plan on the cautious end of the range.",
-    "not_worse_margin": "When nothing wins, a variant whose likely range never drops below this relative loss (0.05 = 5%) is called safe to switch to: at most this much worse. A non-inferiority reading of the same range."
+    "not_worse_margin": "When nothing wins, a variant whose likely range never drops below this relative loss (0.05 = 5%) is called safe to switch to: at most this much worse. A non-inferiority reading of the same range.",
+    "high_click_share": "A variant where more than this share of customers clicked (0.3 = 30%) gets a warning that link previews or security scanners may be counting as clicks. On one SMS test both variants showed about half clicking. Our choice, not Bloomreach guidance.",
+    "orders_per_buyer_warn": "Orders per buyer inside the attribution window above which the report warns that one order may write several purchase events (one per status change), counting orders and revenue more than once. Our choice.",
+    "min_buyers_money": "Fewest buyers in a variant before average order and revenue per customer are shown without a caution. Order values vary widely, so a handful of buyers can move them a lot. Our choice."
   }
 }

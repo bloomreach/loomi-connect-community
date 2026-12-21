@@ -69,15 +69,15 @@ If the user named a project, use it. Otherwise call `list_cloud_organizations`, 
 
 Fetch the test by ID. If you don't know its type, try email campaign, scenario, weblayer, in-app message, experiment and SMS in turn: a wrong type returns "not found". Note:
 
-- **Variants** and their **planned shares**. These become `declared_variants` and `planned_share`. If the shares add up to less than 100, the rest is the **built-in control group**: add it to `declared_variants` with that share (in-app messages list only the variants). It is tracked as `Control Group` or `Control group`.
+- **Variants** and their **planned shares**. These become `declared_variants` and `planned_share`. **Leave out any variant with a 0% share:** it has no branch and no events, so listing it would read as a missing variant. If the shares add up to less than 100, the rest is the **built-in control group**: add it to `declared_variants` with that share (in-app messages list only the variants). It is tracked as `Control Group` or `Control group`.
 - **Built-in control group** on a weblayer, in-app message or web experiment: it is shown nothing, so set `control_sees_nothing` to true. Clicks recorded for it then stop the report.
 - **Control:** the unchanged variant, the "Control Group" or the holdout. Two versions of an email often have no control: leave `control` out and every pair is compared.
 - **How traffic is shared:**
   - `fixed`: set percentages.
-  - `auto-winner`: email `split.type` is `auto-winner`, or the scenario node is `ab-split-auto-winner`. Note `evaluation_period`, `winning_condition` and `winning_variant_id`. Once it has picked one, nearly all traffic can move to it, and later figures aren't a fair comparison. Don't assume that happened: step 4 checks. Engagement picks a winner **at random** on a tie, so "Engagement chose B" isn't proof that B was better.
+  - `auto-winner`: email `split.type` is `auto-winner`, or the scenario node is `ab-split-auto-winner`. Note `evaluation_period`, `winning_condition` and `winning_variant_id`. Once it has picked one, nearly all traffic can move to it, and later figures aren't a fair comparison. In a scenario the split events carry `variant_type` `test` during the evaluation period and `winner` after it: **count only the `test` exposures**, from the audience query on (step 4). Engagement picks a winner **at random** on a tie, so "Engagement chose B" isn't proof that B was better.
   - `auto-traffic`: a weblayer or experiment that moves traffic to the better variant as it goes.
   - `ai-chosen`: contextual personalisation. See below.
-- **One-off or ongoing:** decide by how it sent, not by what it is. Use the date of the last exposure from the scan (step 4): **anything that has stopped sending** is `one_off`, including a scenario that ran once or has finished, and a campaign that was sent once. Set `days_since_last_send` to the whole days since that last exposure and `attribution_days` to the window from step 3. Something **still sending** (a live scenario, a weblayer, a repeating campaign) is `ongoing`, with `days_run`. If the last exposure was within the attribution window, it may still be sending: check the scenario's or campaign's status before choosing. `--example one_off` prints a one-off input.
+- **One-off or ongoing:** decide by how it sent, not by what it is. If you give `days_since_last_send` with `ongoing`, the script judges it as finished once that is longer than the attribution window, and says so. Use the date of the last exposure from the scan (step 4): **anything that has stopped sending** is `one_off`, including a scenario that ran once or has finished, and a campaign that was sent once. Set `days_since_last_send` to the whole days since that last exposure and `attribution_days` to the window from step 3. Something **still sending** (a live scenario, a weblayer, a repeating campaign) is `ongoing`, with `days_run`. If the last exposure was within the attribution window, it may still be sending: check the scenario's or campaign's status before choosing. `--example one_off` prints a one-off input.
 - **Planned end**, if anyone set one.
 
 **If AI chose the variants, stop here.** People often call contextual personalisation "my A/B test". It is `ai-chosen` if either is true:
@@ -111,6 +111,7 @@ State these and let the user change them:
 | Primary metric | The one agreed at setup, or the campaign's `winning_condition`. Otherwise `conversion`. For a form, such as a sign-up weblayer, use `goal` with `goal_label` ("Signed up") and count the form's action |
 | Attribution window | 7 days from a customer's first exposure for email and scenarios, 24 hours for weblayers |
 | Purchase event and value | `purchase` and `total_price`, confirmed in `get_event_schema` |
+| One purchase event per order? | Ask, or check the purchase event's status property in `get_event_schema`. Some projects write a purchase event at each order status change (placed, paid, shipped). Then filter the purchase query on one status, or orders and revenue are counted more than once |
 
 **Choose the primary metric before looking at results.** Picking whichever metric came out best makes chance look like a win. Don't use open rate: mail privacy features inflate it.
 
@@ -122,7 +123,7 @@ Read [references/queries.md](references/queries.md) and run its queries in order
 2. **Audience:** customers who were in one variant only, and everyone reached.
 3. **Engagement:** delivered, opens, clicks, unsubscribes, complaints and bounces for those same customers, one query per variant.
 4. **Purchases:** buyers, orders, revenue and order-value spread, one query per variant.
-5. **Traffic over time:** deliveries per variant per day, for `traffic`. Add them up into the first and last week (for an automatic winner, before and after its evaluation period). **Required for an automatic winner test.**
+5. **Traffic over time:** deliveries per variant per day, for `traffic`. Add them up into the first and last week. **For an automatic winner, give the evaluation period only**, and set `test_phase_only` to true once every count covers only that period: traffic after it moves to the winner by design, and including it trips the moved-traffic check on every test that picked one. If you can't separate the period, leave `test_phase_only` out and give all the traffic, so the script can check.
 
 Compare the variants tracked with the definition. If they differ, still report every variant you find and leave `declared_variants` as the definition says: the script flags it. **Customers reached must agree** between the audience and engagement queries. If they don't, the filters differ: fix that first.
 

@@ -143,6 +143,8 @@ class DecisionTest(unittest.TestCase):
         pair = variant("A"), variant("B", buyers=400)
         self.check("fix_first", *pair, distribution="auto-winner")
         self.check("call_winner", *pair, distribution="auto-winner", test_phase_only=True)
+        self.check("call_winner", *pair, distribution="auto-winner", test_phase_only=True,
+                   traffic=[{"A": 10000, "B": 10000}])
 
     def test_auto_winner_passes_when_traffic_never_moved(self):
         pair = variant("A"), variant("B", buyers=400)
@@ -340,6 +342,49 @@ class CommandTest(unittest.TestCase):
         self.assertIn("**Winner: 10% off.**", out)
         cfg.update(days_since_last_send=3)
         self.assertIn("3 of 7 days have passed since the last send", run(cfg).stdout)
+
+    def test_ongoing_with_a_finished_send_is_judged_as_one_off(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "--example"], capture_output=True, text=True)
+        cfg = json.loads(r.stdout)
+        cfg.update(days_run=3, planned_days=14, days_since_last_send=32, attribution_days=7)
+        out = run(cfg).stdout
+        self.assertNotIn("days done", out)
+        self.assertIn("**Winner: 10% off.**", out)
+        self.assertIn("last customer entered 32 days ago", out)
+        cfg.update(days_since_last_send=2)
+        self.assertIn("3 of 14 days done", run(cfg).stdout)
+        cfg.pop("attribution_days")
+        out = run(cfg)
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn("attribution_days", out.stderr)
+
+    def test_headline_names_a_significant_secondary_result(self):
+        cfg = config(variant("A", buyers=300, clicked=1000), variant("B", buyers=300, clicked=1300),
+                     schedule="one_off", days_since_last_send=20, attribution_days=7)
+        cfg.pop("control")
+        out = run(cfg).stdout
+        self.assertIn("**Inconclusive: no winner.**", out)
+        head = out.splitlines()[2]
+        self.assertIn("Clicked: B 13.0% against 10.0% for A (+30%)", head)
+        self.assertIn("the measure agreed before the test was purchases", head)
+
+    def test_no_secondary_sentence_when_nothing_else_moved(self):
+        cfg = config(variant("A", clicked=1000), variant("B", clicked=1010),
+                     schedule="one_off", days_since_last_send=20, attribution_days=7)
+        self.assertNotIn("statistically significant margin", run(cfg).stdout)
+
+    def test_money_on_few_buyers_carries_a_note(self):
+        out = run(config(variant("A", buyers=17), variant("B", buyers=17))).stdout
+        self.assertIn("Only 17 buyers for A and 17 buyers for B", out)
+        self.assertNotIn("Only", run(config(variant("A"), variant("B"))).stdout)
+
+    def test_very_high_click_rate_is_flagged(self):
+        out = run(config(variant("A", clicked=5000), variant("B", clicked=5200))).stdout
+        self.assertIn("Clicked is unusually high (50% for A, 52% for B)", out)
+
+    def test_several_orders_per_buyer_is_flagged(self):
+        out = run(config(variant("A", orders=900), variant("B", orders=910))).stdout
+        self.assertIn("orders and revenue are counted more than once", out)
 
     def test_one_off_without_its_inputs_says_what_is_missing(self):
         r = subprocess.run([sys.executable, str(SCRIPT), "--example", "one_off"], capture_output=True, text=True)

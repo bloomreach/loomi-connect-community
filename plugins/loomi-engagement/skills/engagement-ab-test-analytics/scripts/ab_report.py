@@ -21,6 +21,7 @@ For the whole test, optional:
     traffic         customers or deliveries per variant in each period, oldest first
     differences     what differs between the variants, as short phrases
     distribution    fixed, auto-winner, auto-traffic, or ai-chosen (contextual personalisation)
+    test_phase_only true when every count covers only an automatic winner's evaluation period
     control_sees_nothing  true for a built-in control group that is never shown anything
     same_content    true when two variants turned out to be identical
 """
@@ -127,6 +128,14 @@ def load(path):
         fail("variant names must be different")
     if cfg.get("control") is not None and cfg["control"] not in names:
         fail(f"control {cfg['control']!r} is not one of the variants")
+    cfg["switched"] = None
+    if cfg["schedule"] == "ongoing" and cfg["days_since_last_send"] is not None:
+        # Entered as still sending, but the last exposure says otherwise: judge it as a finished send.
+        if cfg["attribution_days"] is None:
+            fail("days_since_last_send was given for an ongoing test: give attribution_days too, so the script can "
+                 "tell whether it has stopped sending")
+        if cfg["days_since_last_send"] >= cfg["attribution_days"]:
+            cfg["schedule"], cfg["switched"] = "one_off", cfg["days_since_last_send"]
     if cfg["schedule"] == "ongoing" and cfg["days_run"] is None:
         fail("an ongoing test needs days_run")
     if cfg["schedule"] == "one_off" and None in (cfg["days_since_last_send"], cfg["attribution_days"]):
@@ -410,6 +419,9 @@ def analyse(cfg, rules):
     control = next((v for v in variants if v["name"] == cfg.get("control")), None)
     tests = [v for v in variants if v is not control]
     ongoing, days, warnings = cfg["schedule"] == "ongoing", cfg["days_run"], []
+    if cfg["switched"] is not None:
+        warnings.append(f"Entered as still sending, but the last customer entered {cfg['switched']:g} days ago, longer "
+                        "than the attribution window, so it is judged as a send that has finished.")
 
     if cfg["distribution"] == "ai-chosen":
         # Contextual personalisation picks a variant per customer, so the groups were never comparable.
@@ -456,6 +468,18 @@ def analyse(cfg, rules):
                 warnings.append(f"{y['name']} bounced more than {x['name']} ({ratio(y['bounced'], y['reached']):.1%} against "
                                 f"{ratio(x['bounced'], x['reached']):.1%}). That points to deliverability, not content: "
                                 "check the sender, links and spam triggers.")
+    busy = [v for v in variants if (ratio(v["clicked"], v["reached"]) or 0) > rules["high_click_share"]]
+    if busy:
+        rates = ", ".join("{:.0%} for {}".format(v["clicked"] / v["reached"], v["name"]) for v in busy)
+        warnings.append(f"Clicked is unusually high ({rates}). "
+                        "Automatic link previews and security scanners can register clicks, so many may not be people"
+                        + (": this test is judged on clicks, so treat its result with care." if metric == "click" else
+                           ". Judge on purchases or a goal instead."))
+    heavy = [v for v in variants if v["buyers"] and v["orders"] and v["orders"] / v["buyers"] > rules["orders_per_buyer_warn"]]
+    if heavy:
+        warnings.append(f"Each buyer averaged {max(v['orders'] / v['buyers'] for v in heavy):.1f} orders in the window. If "
+                        "the project writes a purchase event at each order status change, orders and revenue are "
+                        "counted more than once: count one status only (step 3).")
     if not problems and any(r["result"] is None for r in results):
         warnings.append("There's too little data to test every comparison.")
 
@@ -637,7 +661,33 @@ class Report:
                     f"{self.primary_value(self.rival, unit=False)} for {cell(self.rival['name'])}{size}. "
                     "The difference is statistically significant"
                     + (f", but small: check it's worth the change." if out["small_win"] is not None else "."))
-        return f"**{out['headline']}.** {cell(out['reason'])}"
+        return f"**{out['headline']}.** {cell(out['reason'])}" + self.secondary()
+
+    def secondary(self):
+        """A significant difference on another step when the agreed metric found none: said, but not a winner."""
+        if self.out["decision"] != "inconclusive" or not self.out["why"]:
+            return ""
+        primary = {"conversion": "purchases", "click": "clicks", "goal": "goal"}.get(self.cfg["metric"])
+        moved = [x for w in self.out["why"] for x in w["steps"]
+                 if (x["better"] or x["worse"]) and x["step"] not in (primary, "opens")]
+        if not moved:
+            return ""
+        w = self.out["why"][0]
+
+        def value(x, v):
+            return self.money(v) if x["step"] == "order value" else pct(v)
+
+        said = []
+        for x in moved:
+            hi, lo = (w["to"], w["from"]) if x["better"] else (w["from"], w["to"])
+            top, low = (x["to"], x["from"]) if x["better"] else (x["from"], x["to"])
+            said.append(f"{x['label']}: {cell(hi)} {value(x, top)} against {value(x, low)} for {cell(lo)} "
+                        f"({signed(top / low - 1)})")
+        agreed = {"conversion": "purchases", "click": "clicks", "revenue": "revenue per customer"}.get(
+            self.cfg["metric"], self.cfg["goal_label"].lower())
+        steps = "Another step differs" if len(said) == 1 else "Other steps differ"
+        return (f" {steps} by a statistically significant margin. {listed(said)}. That doesn't make a winner: the "
+                f"measure agreed before the test was {agreed}.")
 
     def scorecard(self):
         won = self.out["winners"] if self.out["decision"] != "trade_off" else []
@@ -663,6 +713,12 @@ class Report:
             if label == primary_label(self.cfg):
                 label, cells = f"**{label}**", [f"**{c}**" for c in cells]
             lines.append(f"| {label} | " + " | ".join(cells) + " |")
+        few = [v for v in self.variants if v["buyers"] is not None and v["revenue"] is not None
+               and v["buyers"] < self.rules["min_buyers_money"]]
+        if few:
+            counts = listed("{:,} buyers for {}".format(v["buyers"], cell(v["name"])) for v in few)
+            lines += ["", f"*Only {counts}: average order "
+                      "and revenue per customer rest on too few people to compare, so don't quote the difference.*"]
         return lines
 
     def is_it_real(self):
