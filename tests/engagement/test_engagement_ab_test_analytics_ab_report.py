@@ -351,8 +351,14 @@ class CommandTest(unittest.TestCase):
         self.assertNotIn("days done", out)
         self.assertIn("**Winner: 10% off.**", out)
         self.assertIn("last customer entered 32 days ago", out)
-        cfg.update(days_since_last_send=2)
-        self.assertIn("3 of 14 days done", run(cfg).stdout)
+        # A live weekly send, a weblayer with a quiet day, and a window that is still open are not finished.
+        for quiet, window in ((7, 7), (1, 1), (2, 7), (10, 14)):
+            cfg.update(days_since_last_send=quiet, attribution_days=window)
+            out = run(cfg).stdout
+            self.assertIn("3 of 14 days done", out)
+            self.assertIn("if it has stopped, run the report again as one_off", out)
+        cfg.update(days_since_last_send=0)
+        self.assertNotIn("run the report again as one_off", run(cfg).stdout)
         cfg.pop("attribution_days")
         out = run(cfg)
         self.assertNotEqual(out.returncode, 0)

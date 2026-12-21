@@ -21,6 +21,7 @@
   "high_click_share": 0.3,
   "orders_per_buyer_warn": 2.0,
   "min_buyers_money": 30,
+  "stopped_after_days": 7,
   "notes": {
     "alpha": "Two-sided significance level (0.05 = 95% confidence, the threshold in Bloomreach's A/B test evaluation guide). Divided by the number of comparisons when there are more than two variants.",
     "power": "Chance of detecting min_lift if it is real, used for the sample size.",
@@ -42,6 +43,7 @@
     "not_worse_margin": "When nothing wins, a variant whose likely range never drops below this relative loss (0.05 = 5%) is called safe to switch to: at most this much worse. A non-inferiority reading of the same range.",
     "high_click_share": "A variant where more than this share of customers clicked (0.3 = 30%) gets a warning that link previews or security scanners may be counting as clicks. On one SMS test both variants showed about half clicking. Our choice, not Bloomreach guidance.",
     "orders_per_buyer_warn": "Orders per buyer inside the attribution window above which the report warns that one order may write several purchase events (one per status change), counting orders and revenue more than once. Our choice.",
-    "min_buyers_money": "Fewest buyers in a variant before average order and revenue per customer are shown without a caution. Order values vary widely, so a handful of buyers can move them a lot. Our choice."
+    "min_buyers_money": "Fewest buyers in a variant before average order and revenue per customer are shown without a caution. Order values vary widely, so a handful of buyers can move them a lot. Our choice.",
+    "stopped_after_days": "Days since the last customer entered after which a test entered as ongoing is judged as a finished send, once the attribution window has passed too. A week, so a live weekly send, or a weblayer with a quiet day, isn't called finished. Our choice."
   }
 }

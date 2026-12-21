@@ -130,12 +130,9 @@ def load(path):
         fail(f"control {cfg['control']!r} is not one of the variants")
     cfg["switched"] = None
     if cfg["schedule"] == "ongoing" and cfg["days_since_last_send"] is not None:
-        # Entered as still sending, but the last exposure says otherwise: judge it as a finished send.
         if cfg["attribution_days"] is None:
             fail("days_since_last_send was given for an ongoing test: give attribution_days too, so the script can "
                  "tell whether it has stopped sending")
-        if cfg["days_since_last_send"] >= cfg["attribution_days"]:
-            cfg["schedule"], cfg["switched"] = "one_off", cfg["days_since_last_send"]
     if cfg["schedule"] == "ongoing" and cfg["days_run"] is None:
         fail("an ongoing test needs days_run")
     if cfg["schedule"] == "one_off" and None in (cfg["days_since_last_send"], cfg["attribution_days"]):
@@ -415,13 +412,20 @@ def fading_lift(cfg, best, base):
 
 
 def analyse(cfg, rules):
+    quiet = cfg["days_since_last_send"] if cfg["schedule"] == "ongoing" else None
+    if quiet is not None and quiet > rules["stopped_after_days"] and quiet >= cfg["attribution_days"]:
+        # Entered as still sending, but the last exposure says otherwise: judge it as a finished send.
+        cfg["schedule"], cfg["switched"] = "one_off", quiet
     variants, metric, key = cfg["variants"], cfg["metric"], METRICS[cfg["metric"]]
     control = next((v for v in variants if v["name"] == cfg.get("control")), None)
     tests = [v for v in variants if v is not control]
     ongoing, days, warnings = cfg["schedule"] == "ongoing", cfg["days_run"], []
     if cfg["switched"] is not None:
-        warnings.append(f"Entered as still sending, but the last customer entered {cfg['switched']:g} days ago, longer "
-                        "than the attribution window, so it is judged as a send that has finished.")
+        warnings.append(f"Entered as still sending, but the last customer entered {cfg['switched']:g} days ago, so it "
+                        "is judged as a send that has finished.")
+    elif quiet:
+        warnings.append(f"The last customer entered {quiet:g} day{'' if quiet == 1 else 's'} ago. It is judged as still "
+                        "sending: if it has stopped, run the report again as one_off.")
 
     if cfg["distribution"] == "ai-chosen":
         # Contextual personalisation picks a variant per customer, so the groups were never comparable.
