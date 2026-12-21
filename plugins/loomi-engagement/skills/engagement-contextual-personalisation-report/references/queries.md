@@ -37,6 +37,8 @@ Two metrics for each group and variant: the customers it decided for, and those 
 .action_type = "split" and .variant_type = "contextual personalisation" and .variant = "Variant A"
 ```
 
+**If the scenario has more than one split or CP node**, add `and .action_id = <node id>` to every `<decided ...>`, or their customers are mixed. It goes in the metric: a second condition in the final `where` is a parse error.
+
 and `<goal after>` for the goal coming within the window of the decision (`<window>` in seconds: 86400 for 24 hours, 7200 for 2 hours, 3600 for 1 hour):
 
 ```
@@ -60,7 +62,18 @@ since <learned> until <end>
 - The comparison group's decisions have `variant_type = "ABtest"`. A control group is its own `variant`: add a pair of metrics for it.
 - Every metric counts **split events**, so a breakdown by time (hour, week) is by the time of the decision.
 - `first[...]` is the customer's first goal on this campaign. A customer who entered several times is counted as reaching the goal only if their first goal came within the window of a decision; that matches the funnel it replaces for customers who entered once.
-- Change `.status = "clicked"` to the goal, such as `"opened"`. **A purchase or other event customers did before the test can't use `first[...]`** (it would find their first purchase ever): for those, count goals with the older form, `count first event campaign where <decided CP A> customers matching funnel(campaign where .campaign_id = "<id>" and <decided CP A> followed by purchase within 1 days)`, one goal metric per query, and expect a higher cost.
+- **If the scenario sends more than the CP message** (a reminder, say), `.status = "clicked"` counts clicks on any of them. Add the message step to both brackets of `<goal after>`: `and .action_id = <step id>`, using the step that variant's branch sends. If the variants share one step, use it for all.
+- Change `.status = "clicked"` to the goal, such as `"opened"`. **A purchase or other event customers did before the test can't use `first[...]`** (it would find their first purchase ever): for those, count goals with the older form, one goal metric per query, and expect a higher cost:
+
+  ```
+  select count first event campaign where <decided CP A>
+  by event campaign.campaign_id grouping top 1
+  where event campaign.campaign_id = "<id>"
+  customers matching funnel(campaign where .campaign_id = "<id>" and <decided CP A> followed by purchase since <learned> until <end> within 1 days)
+  since <learned> until <end>
+  ```
+
+  Keep the dates inside the funnel too, after the last step and before `within`: without them it looks at the customer's whole history. On staging this shape matched `first[...]` exactly, with clicks as the goal.
 - Put the pairs under `groups.cp` and `groups.comparison`.
 
 **Weblayers:** the same with `event banner`, `.banner_id = "<id>"`, `.action = "show"` with `variant_type` and `variant` for the decision, and `.action = "click"` inside `first[...]` for the goal, window 3600.
@@ -112,13 +125,13 @@ For the stand-in with the strongest link, the weekly query from section 2 with t
 
 ## Still sending?
 
-From section 2, take the date of the last decision. If it is more than one attribution window before today, or the scenario or campaign is stopped or finished, set `still_sending` to false: no more customers are coming, so the report won't say "keep it running". If the last decision is recent, check the scenario's or campaign's status before choosing.
+From section 2, take the date of the last decision. Put the whole days since then in `days_since_last_decision`. After more than 7 days the script judges the test as stopped, says so, and won't say "keep it running". If it's 7 days or less, check the scenario's or campaign's status, and set `still_sending` to false if it is stopped or finished. For a test that sends less often than weekly and is still live, leave `days_since_last_decision` out.
 
 ## Putting it together
 
 ```json
 {"name": "...", "channel": "scenario email", "mode": "optimized", "goal_label": "Clicked",
- "planned": {"cp": 80, "comparison": 20}, "weeks_run": 8, "learning_weeks_left_out": 2, "still_sending": true,
+ "planned": {"cp": 80, "comparison": 20}, "weeks_run": 8, "learning_weeks_left_out": 2, "still_sending": true, "days_since_last_decision": 0,
  "variants": ["Variant A", "Variant B"], "values": {"Variant A": 1, "Variant B": 1},
  "checks": {"variant_type_tracked": true, "timing_between": false, "changed_mid_test": false,
             "finished": false, "one_off": false, "distribute_hours": null},

@@ -16,8 +16,9 @@ evaluated period (the learning period left out), each counted once:
     values        optional: the value weight of each variant (only the ratio matters)
     checks        optional: what the setup says (see EXAMPLE)
     still_sending optional, default true: false once the scenario, campaign or weblayer
-                  has stopped deciding (last decision older than one attribution window,
-                  or stopped or finished), so no more customers are coming
+                  has stopped deciding, or was finished, so no more customers are coming
+    days_since_last_decision  optional: whole days since the last CP decision. The script
+                  then works out for itself that a test has stopped
 """
 import argparse
 import json
@@ -32,6 +33,7 @@ HEADLINES = {
     "cant_evaluate": "Can't evaluate",
     "fix_first": "Fix before deciding",
     "too_early": "Too early",
+    "too_few_goals": "Too few goals to judge",
     "keep_cp": "Keep contextual personalisation",
     "switch": "Switch to {best}",
     "no_clear_gain": "No clear winner yet",
@@ -165,7 +167,9 @@ def load(path):
     cfg["checks"] = raw.get("checks") or {}
     if not isinstance(raw.get("still_sending", True), bool):
         fail("still_sending must be true or false")
-    cfg["still_sending"] = raw.get("still_sending", True)
+    cfg["still_sending"] = raw.get("still_sending", True) and not cfg["checks"].get("finished")
+    if raw.get("days_since_last_decision") is not None:
+        cfg["days_since_last_decision"] = count(raw["days_since_last_decision"], "days_since_last_decision")
     planned = raw.get("planned") or {}
     cfg["planned"] = {g: planned.get(g) for g in ("cp", "comparison")}
     for g, share in cfg["planned"].items():
@@ -210,6 +214,25 @@ def compare(a, b, alpha):
     return {"diff": diff, "lift": rel(diff), "lift_low": rel(diff - half), "lift_high": rel(diff + half), "p": p,
             "better": p < alpha and diff > 0, "worse": p < alpha and diff < 0,
             "chance": NORM.cdf(z) if se > 0 else 0.5, "level": 1 - alpha}
+
+
+def too_few(a, b, rules):
+    """Too few goals (or too few customers without one) for the z-test, or no goals to measure a lift from."""
+    n = a["customers"] + b["customers"]
+    if not n or not a["goals"]:
+        return True
+    pooled = (a["goals"] + b["goals"]) / n
+    return min(a["customers"], b["customers"]) * min(pooled, 1 - pooled) < rules["min_events"]
+
+
+def judge(a, b, alpha, rules):
+    """compare(), but never significant on too few goals."""
+    c = compare(a, b, alpha)
+    if c:
+        c["few"] = too_few(a, b, rules)
+        if c["few"]:
+            c["better"] = c["worse"] = False
+    return c
 
 
 def chi2_tail(x, dof):
@@ -300,6 +323,16 @@ def checks(cfg, rules):
     if not cfg.get("learning_weeks_left_out") and (cfg.get("weeks_run") or 0) >= 2:
         warn.append("the learning period is included; Bloomreach suggests leaving out the first part of the run "
                     "(for example the first of four weeks)")
+    if cfg.get("stopped_by_date"):
+        warn.append(f"entered as still sending, but the last decision was {cfg['days_since_last_decision']} days ago, "
+                    "so it is judged as a test that has stopped")
+    if "click" in cfg["goal_label"].lower() and "weblayer" not in str(cfg["channel"]).lower():
+        both = {v: [groups[g][v] for g in groups] for v in variants}
+        rates = {v: sum(c["goals"] for c in x) / n for v, x in both.items() if (n := sum(c["customers"] for c in x))}
+        busy = ", ".join(f"{r:.0%} for {v}" for v, r in rates.items() if r > rules["high_click_share"])
+        if busy:
+            warn.append(f"the click rate is unusually high ({busy}): link previews and security scanners can register "
+                        "clicks, so many may not be people, and the AI may be learning from them too")
     if chk.get("finished"):
         warn.append("the test has been finished in Bloomreach; this covers the period before it finished")
     return {"cant": cant, "fix": fix, "warn": warn, "split_p": split, "selections": n_cp + n_cmp}
@@ -404,12 +437,15 @@ def check_bands(cfg, rules, links):
                 row["agreement"] = "mixed"
             else:
                 best_other = max((v for v in variants if v != fav), key=lambda v: cmp[v]["mean"])
-                row["test"] = (cmp[best_other], cmp[fav])
-                row["best_other"] = best_other
-                row["best_in_comparison"] = max(variants, key=lambda v: cmp[v]["mean"])
-            whole_cmp = outcome(b["comparison"], values)
-            if whole_cmp["customers"] >= rules["min_band_customers"]:
-                row["gain"] = (whole_cmp, outcome(b["cp"], values))
+                if too_few(cmp[best_other], cmp[fav], rules):
+                    row["agreement"] = "not enough data"
+                else:
+                    row["test"] = (cmp[best_other], cmp[fav])
+                    row["best_other"] = best_other
+                    row["best_in_comparison"] = max(variants, key=lambda v: cmp[v]["mean"])
+            whole_cmp, whole_cp = outcome(b["comparison"], values), outcome(b["cp"], values)
+            if whole_cmp["customers"] >= rules["min_band_customers"] and not too_few(whole_cmp, whole_cp, rules):
+                row["gain"] = (whole_cmp, whole_cp)
             rows.append(row)
     # Many bands are checked at once, so each uses alpha / (number of bands): ranges widen and one lucky band
     # doesn't read as a pattern (Bonferroni).
@@ -435,6 +471,8 @@ def missed(cfg, rules):
             if any(cmp[v]["customers"] < rules["min_band_customers"] for v in variants):
                 continue
             ranked = sorted(variants, key=lambda v: -cmp[v]["mean"])
+            if too_few(cmp[ranked[1]], cmp[ranked[0]], rules):
+                continue
             tests.append((category, si["name"], b, ranked[0], cmp[ranked[1]], cmp[ranked[0]], ranked[1]))
     for category, name, b, best, second, top, runner in tests:
         t = compare(second, top, rules["alpha"] / len(tests))
@@ -491,6 +529,9 @@ def exploration(cfg, rules, links):
 
 def analyse(cfg, rules):
     alpha = rules["alpha"]
+    days = cfg.get("days_since_last_decision")
+    if cfg["still_sending"] and days is not None and days > rules["stopped_after_days"]:
+        cfg["still_sending"], cfg["stopped_by_date"] = False, True
     out = {"checks": checks(cfg, rules)}
     values, groups = cfg["values"], cfg["groups"]
     cp = outcome(groups["cp"], values)
@@ -500,8 +541,8 @@ def analyse(cfg, rules):
     have = [v for v in cfg["variants"] if per_variant[v]["customers"]]
     best = max(have, key=lambda v: per_variant[v]["mean"]) if have else None
     out["best"] = best
-    out["vs_best"] = compare(per_variant[best], cp, alpha) if best else None
-    out["vs_random"] = compare(random_pick, cp, alpha) if random_pick["customers"] else None
+    out["vs_best"] = judge(per_variant[best], cp, alpha, rules) if best else None
+    out["vs_random"] = judge(random_pick, cp, alpha, rules) if random_pick["customers"] else None
     out["personalising"] = personalising(cfg, rules)
     out["who"] = who_got_what(cfg, rules)
     telling = [c["best"] for c in out["who"]["categories"] if c["strength"] in ("strong", "moderate")]
@@ -526,6 +567,8 @@ def decide(out, rules):
         return "fix_first"
     if chk["selections"] < rules["min_selections"]:
         return "too_early"
+    if vs["few"]:
+        return "too_few_goals"
     if vs["better"]:
         return "keep_cp"
     if vs["worse"]:
@@ -586,6 +629,8 @@ def significant(c, with_p=True):
     """'Yes (p = 0.004)' or 'No (p = 0.70)'."""
     if not c:
         return "-"
+    if c.get("few"):
+        return "Too few to test"
     word = "Yes" if c["better"] or c["worse"] else "No"
     return f"{word} ({p_text(c['p'])})" if with_p else word
 
@@ -636,6 +681,12 @@ def headline(cfg, out, rules):
                     "Rerun it on a bigger audience or for longer before deciding.")
         return (f"**{title}.** {chk['selections']:,} customers so far; Bloomreach suggests waiting for "
                 f"{rules['min_selections']:,} before judging CP.")
+    if d == "too_few_goals":
+        n, k = (sum(o["goals"] for o in (out["cp"], out["random"])), out["comparison"][best]["goals"])
+        then = ("Keep it running until there are more." if cfg["still_sending"] else
+                "It has stopped sending, so rerun it on a bigger audience, or with a goal more customers reach.")
+        return (f"**{title}.** Only {n:,} customers reached the goal, {k:,} of them in the comparison group with {best}. "
+                f"That is too few to tell a real difference from chance. {then}")
     facts = (f"Customers who got the AI's pick: {rate(cfg, out['cp'])}. Customers who got {best}, the best single "
              f"variant: {rate(cfg, out['comparison'][best])}.")
     if d == "keep_cp":
@@ -668,7 +719,7 @@ def headline(cfg, out, rules):
             f"pick is really better is {chance_text(vs['chance'])}.{tail}")
 
 
-def scorecard(cfg, out):
+def scorecard(cfg, out, rules):
     goal = cfg["goal_label"]
     head = "Value per customer" if cfg["weighted"] else goal
     plan = cfg["planned"]
@@ -698,6 +749,9 @@ def scorecard(cfg, out):
         if not vs:
             lines.append(f"| {label} | {o['customers']:,} | {measure(cfg, o)} | - | - | - | - |")
             return
+        if vs["few"]:
+            lines.append(f"| {label} | {o['customers']:,} | {measure(cfg, o)} | - | - | Too few to test | - |")
+            return
         lines.append(f"| {label} | {o['customers']:,} | {measure(cfg, o)} | {change(vs['lift'])} | {span(vs)} | "
                      f"{significant(vs)} | {chance_text(vs['chance'])} |")
 
@@ -705,7 +759,7 @@ def scorecard(cfg, out):
         o = out["comparison"][v]
         if not o["customers"]:
             continue
-        vs = compare(o, out["cp"], 0.05) if v != out["best"] else out["vs_best"]
+        vs = judge(o, out["cp"], rules["alpha"], rules) if v != out["best"] else out["vs_best"]
         row(f"{cell(v)}{' (best single variant)' if v == out['best'] else ''}", o, vs)
     r = out["random"]
     if r["customers"]:
@@ -957,7 +1011,7 @@ def render(cfg, out, rules, details=False):
     if out["decision"] == "cant_evaluate" and out["checks"]["cant"]:
         lines += who_section(cfg, out, rules) + personalising_section(cfg, out) + checks_section(cfg, out, rules)
         return "\n".join(lines)
-    lines += scorecard(cfg, out)
+    lines += scorecard(cfg, out, rules)
     if out["decision"] == "fix_first":
         lines += checks_section(cfg, out, rules)
         return "\n".join(lines)

@@ -73,14 +73,14 @@ Each item fills a field of the JSON that `cp_report.py --example` prints:
 
 | Note | JSON field |
 |---|---|
-| **Variants** and their **values** (`reward`). Values only matter as a ratio; leave them out when they're all equal | `variants`, `values` |
+| **Variants** and their **values** (`reward`). Values only matter as a ratio; leave them out when they're all equal. **Leave out a variant with a 0% share and no decisions:** listing it makes the comparison group look wrongly split | `variants`, `values` |
 | **Traffic shares:** CP, the comparison group (`manual_ab_test`, "Comparative A/B test" in the app) and any control group. **No comparison group means no fair benchmark**: the report says "Can't evaluate" and only describes who got what | `planned`, and `comparison_split` if the comparison group isn't split evenly |
-| **Goal:** the optimisation target (for example a click) and any extra goal event | `goal_label` |
+| **Goal:** the optimisation target (for example a click) and any extra goal event. For a click in a scenario, note which message step each variant sends (step 5) | `goal_label` |
 | **One-off or continuous**, and for a one-off send its "Distribute within" window in hours | `checks.one_off`, `checks.distribute_hours` |
 | **Data categories:** "Optimized by Loomi" with its six categories, each ticked or not, or Custom with named segmentations, properties and other features. If the setup doesn't show which categories are ticked, ask the user to read them off the screen | `mode`, and each category's `ticked` |
 | **Finished:** whether a winner has been chosen (`frozen`, `traffic_distribution_winner`). Report on the period before that | `checks.finished` |
 | **What sits between the CP node and the message.** An optimal send time or dynamic wait there breaks attribution | `checks.timing_between` |
-| **Still sending:** decided in step 5 from the last decision, not from the setup | `still_sending` |
+| **Still sending:** decided in step 5 from the last decision, not from the setup | `still_sending`, `days_since_last_decision` |
 
 Ask the user whether the setup changed part-way (variants added, values or categories changed). If it did, report on the period after the change, and set `checks.changed_mid_test` if you can't.
 
@@ -99,7 +99,7 @@ For "Optimized by Loomi", measure each **ticked** category with the stand-ins in
 Follow [references/queries.md](references/queries.md), one query per message:
 
 1. **Customers and goals by group and variant:** two metrics per group and variant, customers decided for and customers who reached the goal inside the attribution window, in one query with no breakdown of its own.
-2. **Weekly mix:** CP decisions by variant and week, over the whole run. Its last week with decisions says whether it is **still sending**: if the last decision is more than one attribution window ago, or the test is stopped or finished, set `still_sending` to false, so the report doesn't advise waiting for customers who aren't coming.
+2. **Weekly mix:** CP decisions by variant and week, over the whole run. Its last week with decisions says whether it is **still sending**. Give `days_since_last_decision`: after 7 days the script judges the test as stopped, whatever `still_sending` says. If it's less, check the status, and set `still_sending` to false if the test is stopped or finished, so the report doesn't advise waiting for customers who aren't coming.
 3. **Per stand-in:** the same two counts, by group and variant, for each band. A band defined by a filter (2+ orders) is one query; a property or time breakdown (country, hour) is one query for all its bands.
 4. **Optional:** weekly CP decisions per band for the most telling stand-in, to show exploration settling.
 
@@ -121,7 +121,7 @@ Then add, in a line or two each:
 
 Follow the script's report, in this order:
 
-- `## Contextual personalisation report: <name>`, then **one verdict**: Keep contextual personalisation / Switch to `<variant>` / No clear winner yet / Too early / Can't evaluate / Fix before deciding, with both rates, whether the difference is **statistically significant** (with its p-value), the 95% confidence range in words ("between 12% worse and 18% better") and the chance the AI's pick is really better.
+- `## Contextual personalisation report: <name>`, then **one verdict**: Keep contextual personalisation / Switch to `<variant>` / No clear winner yet / Too early / Too few goals to judge / Can't evaluate / Fix before deciding, with both rates, whether the difference is **statistically significant** (with its p-value), the 95% confidence range in words ("between 12% worse and 18% better") and the chance the AI's pick is really better.
 - **Results:** a short key to the columns, then a table of the AI's pick, each variant in the comparison group and a random variant: how the AI's pick compares with each row, the 95% confidence range, statistically significant (Yes or No, with p) and the chance the AI is better.
 - **Is the AI tailoring the variant to each customer?** Yes, mostly one variant, or one winner for everyone, and whether the mix is still shifting.
 - **What the AI's picks follow:** for each kind of data, how much the picks differ by it (a lot, somewhat, a little, no difference), the clearest example, and whether the comparison group agrees.

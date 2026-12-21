@@ -13,9 +13,14 @@ In this order, the first that applies:
 1. **Can't evaluate:** no comparison group, no `variant_type` on the events, or an optimal send time or dynamic wait between the CP node and the message.
 2. **Fix before deciding:** the CP and comparison group sizes, or the variants inside the comparison group, are off the setup (chi-square, p below `split_alpha`); or the setup changed part-way.
 3. **Too early:** fewer than `min_selections` (10,000) customers in the evaluated period, both groups together. That's Bloomreach's guidance.
-4. **Keep contextual personalisation:** CP beats the **best single variant** in the comparison group (two-sided z-test on the mean per customer, unpooled, at `alpha`). A gain below `min_worthwhile_lift` is called small.
-5. **Switch to that variant:** the best single variant beats CP.
-6. **No clear gain yet:** neither. If the likely range's top is below `meaningful_gain`, CP is unlikely to add much; otherwise there isn't enough data yet.
+4. **Too few goals to judge:** the best single variant has no goals, or fewer than `min_events` (10) goals, or customers without one, would be expected in the smaller side if both did equally well. The z-test isn't reliable there: one purchase against none can look like a big win. The same rule applies to every comparison in the report.
+5. **Keep contextual personalisation:** CP beats the **best single variant** in the comparison group (two-sided z-test on the mean per customer, unpooled, at `alpha`). A gain below `min_worthwhile_lift` is called small.
+6. **Switch to that variant:** the best single variant beats CP.
+7. **No clear gain yet:** neither. If the likely range's top is below `meaningful_gain`, CP is unlikely to add much; otherwise there isn't enough data yet.
+
+**Stopped or still sending?** A test entered as still sending is judged as stopped when it was finished in Bloomreach, or when `days_since_last_decision` is above `stopped_after_days` (7). The report then never advises waiting.
+
+**Very high click rates.** When the goal is a click and more than `high_click_share` (30%) of a variant's customers clicked, the report warns that link previews or security scanners may be clicking. Weblayers are left out: nothing scans them.
 
 **Why the best single variant, not the average?** Bloomreach recommends it: CP only earns its keep if it beats what the user would get by simply picking the winner. The best variant is chosen from the same data, so it is slightly flattered (the winner's curse); with two or three variants and a few thousand customers each, the effect is small.
 
@@ -52,7 +57,7 @@ Many bands are checked at once, so each uses `alpha / number of bands` (Bonferro
 - **? leans the other way:** worse, but not clearly.
 - **✗ another variant does better:** clearly worse. Flagged under "Watch".
 - **Mixed:** the AI doesn't favour one variant there; not tested.
-- **Not enough data:** fewer than `min_band_customers` per variant in the band's comparison group.
+- **Not enough data:** fewer than `min_band_customers` per variant in the band's comparison group, or too few goals to test.
 
 A category is **backed** when at least one of its bands agrees and none disagrees.
 

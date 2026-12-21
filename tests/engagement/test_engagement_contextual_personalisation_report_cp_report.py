@@ -293,6 +293,60 @@ class PersonalisingTests(unittest.TestCase):
         self.assertIn("still learning", text)
 
 
+class FewGoalsTests(unittest.TestCase):
+    def test_one_goal_in_the_comparison_group_is_not_a_win(self):
+        out, text = report(config(cells((4000, 14), (4400, 16)), cells((1050, 1), (1050, 0)), goal_label="Bought"))
+        self.assertEqual(out["decision"], "too_few_goals")
+        self.assertIn("**Too few goals to judge.** Only 31 customers reached the goal, 1 of them", text)
+        self.assertIn("Too few to test", text)
+        self.assertIn("Keep it running", text)
+        self.assertNotIn("275%", text)
+
+    def test_no_goals_in_the_comparison_group_does_not_crash(self):
+        for goals in (14, 900):
+            out, _ = report(config(cells((4000, goals), (4400, goals)), cells((1050, 0), (1050, 0))))
+            self.assertEqual(out["decision"], "too_few_goals")
+
+    def test_too_few_goals_once_stopped_does_not_say_keep_running(self):
+        _, text = report(config(cells((4000, 14), (4400, 16)), cells((1050, 1), (1050, 0)), still_sending=False))
+        self.assertNotIn("keep it running", text.lower())
+        self.assertIn("rerun it on a bigger audience", text)
+
+    def test_bands_with_too_few_goals_are_not_judged(self):
+        band = {"cp": cells((9000, 20), (100, 0)), "comparison": cells((400, 3), (400, 0))}
+        other = {"cp": cells((100, 0), (9000, 20)), "comparison": cells((400, 0), (400, 3))}
+        out, _ = report(config(FAIR_CP, FAIR_CMP, categories=[{"category": "Purchase history", "stand_ins": [
+            {"name": "Orders", "bands": [{"band": "0", **band}, {"band": "1+", **other}]}]}]))
+        self.assertEqual([r["agreement"] for r in out["bands"]], ["not enough data"] * 2)
+        self.assertEqual([r["gain"] for r in out["bands"]], [None, None])
+        self.assertEqual(out["missed"], [])
+
+
+class StoppedAndClicksTests(unittest.TestCase):
+    UNCLEAR = (cells((4000, 200), (4400, 220)), cells((1050, 50), (1050, 51)))
+
+    def test_an_old_last_decision_means_it_has_stopped(self):
+        _, text = report(config(*self.UNCLEAR, still_sending=True, days_since_last_decision=32))
+        self.assertIn("**No clear winner.**", text)
+        self.assertIn("last decision was 32 days ago", text)
+        self.assertNotIn("keep it running", text)
+        _, text = report(config(*self.UNCLEAR, days_since_last_decision=7))
+        self.assertIn("keep it running", text)
+        self.assertNotIn("judged as a test that has stopped", text)
+
+    def test_a_finished_test_has_stopped(self):
+        _, text = report(config(*self.UNCLEAR, checks={"finished": True}))
+        self.assertIn("**No clear winner.**", text)
+        self.assertNotIn("keep it running", text)
+
+    def test_very_high_click_rate_is_flagged_except_on_weblayers(self):
+        busy = (cells((4000, 2000), (4400, 2200)), cells((1050, 500), (1050, 510)))
+        self.assertIn("click rate is unusually high (50% for Variant A", report(config(*busy))[1])
+        self.assertNotIn("unusually high", report(config(*busy, channel="weblayer"))[1])
+        self.assertNotIn("unusually high", report(config(*busy, goal_label="Opened"))[1])
+        self.assertNotIn("unusually high", report(config(*self.UNCLEAR))[1])
+
+
 class InputTests(unittest.TestCase):
     def test_goals_above_customers_is_refused(self):
         r = run(config(cells((100, 200), (100, 5)), FAIR_CMP))
