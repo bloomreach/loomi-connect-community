@@ -72,7 +72,7 @@ With difference d, standard error s and z = d / s:
 
 - chance it's better = Φ(z)
 - expected lift if it's better = d + s × φ(z) / Φ(z)
-- expected loss if it's worse = d − s × φ(z) / (1 − Φ(z))
+- expected loss if it's worse = d - s × φ(z) / (1 - Φ(z))
 
 Both are divided by the baseline to give a percentage. Bloomreach's A/B testing guide recommends deciding on these three numbers. They're close to its Bayesian calculator for samples of this size, not identical.
 
@@ -80,13 +80,13 @@ Both are divided by the baseline to give a percentage. Bloomreach's A/B testing 
 
 Revenue per customer is revenue divided by customers reached, so people who didn't buy count as 0.
 
-- Order variance = `revenue_sq` / orders − (revenue / orders)². Without `revenue_sq`, the standard deviation is assumed equal to the mean (`default_order_cv`).
-- With k orders per buyer, average order m and order variance v, the average squared spend per buyer is k × v + m² × (k² + k − 1).
-- Variance per customer = (buyers / customers) × that − (revenue per customer)².
+- Order variance = `revenue_sq` / orders - (revenue / orders)². Without `revenue_sq`, the standard deviation is assumed equal to the mean (`default_order_cv`).
+- With k orders per buyer, average order m and order variance v, the average squared spend per buyer is k × v + m² × (k² + k - 1).
+- Variance per customer = (buyers / customers) × that - (revenue per customer)².
 
 **Limit:** this assumes repeat orders are spread evenly between buyers. When a few customers place many orders, it understates the spread and makes revenue look more certain than it is: by about a third of the variance in a simulation where 10% of buyers placed six orders. Treat a narrow revenue win with caution when orders per buyer is well above 1.
 
-**Revenue impact** = (variant's revenue per customer − baseline's) × customers reached by the variant, as in Bloomreach's evaluation guide. The range comes from the same test.
+**Revenue impact** = (variant's revenue per customer - baseline's) × customers reached by the variant, as in Bloomreach's evaluation guide. The range comes from the same test.
 
 Conversion and revenue can disagree. Bloomreach's guide prefers revenue per customer for business impact, but it needs many more customers to reach significance. So conversion stays the default primary metric, and a significant drop in revenue blocks a winner.
 
@@ -94,7 +94,7 @@ Conversion and revenue can disagree. Bloomreach's guide prefers revenue per cust
 
 Customers per variant to find a relative lift L on a baseline rate p, with q = p × (1 + L):
 
-n = (z for significance + z for power)² × (p(1 − p) + q(1 − q)) / (q − p)²
+n = (z for significance + z for power)² × (p(1 - p) + q(1 - q)) / (q - p)²
 
 At 3%, finding a 10% lift takes about 53,000 customers per variant. The lift sized for is `min_lift`, never the lift observed: sizing for the observed lift makes every lucky start look nearly proven.
 

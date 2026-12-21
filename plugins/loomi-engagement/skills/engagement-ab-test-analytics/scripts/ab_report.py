@@ -5,13 +5,18 @@ Standard library only. No network access. Thresholds come from
 references/rules.json. Prints a short Markdown report. --details adds the full
 statistics, --json prints everything as data.
 
-Run with --example for the input format. Per variant, every count is unique
+Run with --example for the input format (--example one_off for a single send
+that has finished). Per variant, every count is unique
 customers who were in that variant only:
     reached       delivered (email), shown (weblayer), assigned (scenario split)
     buyers        bought inside the attribution window
     orders, revenue, revenue_sq (sum of each order value squared)
     opened, clicked, unsubscribed, complained, bounced    optional
     goal          reached a goal other than a purchase, such as signing up (with metric "goal")
+For the whole test:
+    schedule        ongoing (still sending: needs days_run, and planned_days if set)
+                    or one_off (sent once, or a scenario or campaign that has stopped
+                    sending: needs days_since_last_send and attribution_days)
 For the whole test, optional:
     traffic         customers or deliveries per variant in each period, oldest first
     differences     what differs between the variants, as short phrases
@@ -67,6 +72,13 @@ EXAMPLE = {
          "orders": 789, "revenue": 60750, "revenue_sq": 7001000, "unsubscribed": 66, "complained": 14},
     ],
 }
+EXAMPLE_ONE_OFF = {
+    **{k: v for k, v in EXAMPLE.items() if k not in ("days_run", "planned_days", "looks", "traffic")},
+    "name": "Spring sale email: two subject lines",
+    "schedule": "one_off",
+    "days_since_last_send": 12,
+    "attribution_days": 7,
+}
 
 
 def fail(msg):
@@ -118,7 +130,8 @@ def load(path):
     if cfg["schedule"] == "ongoing" and cfg["days_run"] is None:
         fail("an ongoing test needs days_run")
     if cfg["schedule"] == "one_off" and None in (cfg["days_since_last_send"], cfg["attribution_days"]):
-        fail("a one-off send needs days_since_last_send and attribution_days")
+        fail("a one-off send needs days_since_last_send (whole days since the last customer entered the test) "
+             "and attribution_days (the attribution window, such as 7); run --example one_off for the format")
     return cfg
 
 
@@ -821,12 +834,13 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")  # names can hold any character; Windows consoles default to cp1252
     ap = argparse.ArgumentParser(description="Results report for one Engagement A/B test (prints Markdown).")
     ap.add_argument("counts", nargs="?", help="JSON file of counts per variant")
-    ap.add_argument("--example", action="store_true", help="print an example input file and exit")
+    ap.add_argument("--example", nargs="?", const="ongoing", choices=("ongoing", "one_off"),
+                    help="print an example input file and exit: ongoing (default) or one_off")
     ap.add_argument("--details", action="store_true", help="add p-values, test names and every comparison")
     ap.add_argument("--json", action="store_true", help="print the result as JSON instead of Markdown")
     args = ap.parse_args()
     if args.example:
-        print(json.dumps(EXAMPLE, indent=2))
+        print(json.dumps(EXAMPLE if args.example == "ongoing" else EXAMPLE_ONE_OFF, indent=2))
         return
     if not args.counts:
         ap.error("give a counts JSON file, or --example")

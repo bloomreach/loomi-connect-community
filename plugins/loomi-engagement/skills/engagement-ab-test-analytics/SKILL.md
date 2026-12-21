@@ -51,7 +51,7 @@ You need the project and the test (a name, an ID or a link). If the user names n
 ### Rules for calling the tools
 
 - **One EQL query per message.** The limit is about one every 3 seconds across the whole Engagement instance, and calls sent together run at the same time, so all but one fail. On HTTP 429 wait 5 seconds and retry, then 20.
-- **Agree the cost once.** A report takes about 4 queries plus one per variant. Most are rated `high`. Check the first of each kind with `estimate_eql_cost`, tell the user the total, and ask once before running them. Never run a `very_high` query: shorten the dates instead.
+- **Agree the cost once.** A report takes about 5 queries plus two per variant. Most are rated `high`. Check the first of each kind with `estimate_eql_cost`, tell the user the total, and ask once before running them. Never run a `very_high` query: shorten the dates first, and keep to the one-breakdown shapes in `references/queries.md`, which stay at `high` on very large projects.
 - **Aggregate only.** Never call `list_customers`, `list_customers_in_segment`, `get_customer_properties` or `list_customer_events`.
 - **Never repeat personal data.** Campaign details include editors' names and sender addresses. Describe variants by name and by what differs.
 
@@ -77,7 +77,7 @@ Fetch the test by ID. If you don't know its type, try email campaign, scenario, 
   - `auto-winner`: email `split.type` is `auto-winner`, or the scenario node is `ab-split-auto-winner`. Note `evaluation_period`, `winning_condition` and `winning_variant_id`. Once it has picked one, nearly all traffic can move to it, and later figures aren't a fair comparison. Don't assume that happened: step 4 checks. Engagement picks a winner **at random** on a tie, so "Engagement chose B" isn't proof that B was better.
   - `auto-traffic`: a weblayer or experiment that moves traffic to the better variant as it goes.
   - `ai-chosen`: contextual personalisation. See below.
-- **One-off or ongoing:** a single send is `one_off`. A scenario, a weblayer or a repeating campaign is `ongoing`.
+- **One-off or ongoing:** decide by how it sent, not by what it is. Use the date of the last exposure from the scan (step 4): **anything that has stopped sending** is `one_off`, including a scenario that ran once or has finished, and a campaign that was sent once. Set `days_since_last_send` to the whole days since that last exposure and `attribution_days` to the window from step 3. Something **still sending** (a live scenario, a weblayer, a repeating campaign) is `ongoing`, with `days_run`. If the last exposure was within the attribution window, it may still be sending: check the scenario's or campaign's status before choosing. `--example one_off` prints a one-off input.
 - **Planned end**, if anyone set one.
 
 **If AI chose the variants, stop here.** People often call contextual personalisation "my A/B test". It is `ai-chosen` if either is true:
@@ -118,9 +118,9 @@ State these and let the user change them:
 
 Read [references/queries.md](references/queries.md) and run its queries in order:
 
-1. **Scan:** variants, statuses or actions and dates actually tracked, and whether AI chose the variants (`variant_type`). The definition can be out of date: a weblayer can now hold one variant but have tracked three.
+1. **Scan:** variants, statuses or actions and dates actually tracked (one breakdown per query), whether AI chose the variants (`variant_type`), and the date of the last exposure, which decides `one_off` or `ongoing` (step 2). The definition can be out of date: a weblayer can now hold one variant but have tracked three.
 2. **Audience:** customers who were in one variant only, and everyone reached.
-3. **Engagement:** opens, clicks, unsubscribes, complaints and bounces for those same customers.
+3. **Engagement:** delivered, opens, clicks, unsubscribes, complaints and bounces for those same customers, one query per variant.
 4. **Purchases:** buyers, orders, revenue and order-value spread, one query per variant.
 5. **Traffic over time:** deliveries per variant per day, for `traffic`. Add them up into the first and last week (for an automatic winner, before and after its evaluation period). **Required for an automatic winner test.**
 
@@ -130,7 +130,7 @@ An empty `rows` list means zero. Add up every row, including `null` and `other`.
 
 ### 5. Run the report
 
-Write the counts to a JSON file in your working folder (`--example` prints the format) and run:
+Write the counts to a JSON file in your working folder (`--example` prints the format for something still sending, `--example one_off` for a send that has finished) and run:
 
 ```bash
 python3 <this skill's folder>/scripts/ab_report.py counts.json

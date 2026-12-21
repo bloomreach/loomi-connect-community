@@ -2,6 +2,8 @@
 
 Every query returns aggregate counts. Run them one at a time, in this order. Costs are from a sandbox with about 78,000 customers and 1.3 million events; bigger projects score higher.
 
+**Keep every query to one breakdown.** Two breakdowns in one query (variant by status), or a `customers matching` filter on an event count, can be rated `very_high` on a project with tens of millions of customers at any date range. The shapes below avoid both, and were confirmed on a large live project by a reviewer and on a staging project (December 2026): one breakdown per scan, one `count customers matching` metric per status, and the variant filter inside `first[...]`. They give the same counts as the two-breakdown shapes they replace.
+
 Queries 1 to 5 ran on an email A/B test with simulated data (December 2026). What was run for other test types is in the last section.
 
 ## Filters for each type of test
@@ -27,12 +29,18 @@ Replace these placeholders in the queries below.
 - In-app messages and content blocks are `banner` events with `type` set to `in-app message` or `in-app content block`. Their `banner_id` is the ID from `search_in_app_messages`.
 - **Always give a date range,** also on queries with `customers matching`: without one they can be rated `very_high`.
 
-## 1. Scan (high)
+## 1. Scan (high, two queries)
 
-What was tracked, for everyone:
+What was tracked, for everyone. First the variants:
 
 ```
-select count first event <event>, count event <event> by row event <event>.variant grouping top 10 with null by row event <event>.status grouping top 20 with null where event <event>.campaign_id = "<campaign id>" since <start> until <end>
+select count first event <event>, count event <event> by row event <event>.variant grouping top 10 with null where event <event>.campaign_id = "<campaign id>" since <start> until <end>
+```
+
+Then the statuses, in a separate query:
+
+```
+select count first event <event>, count event <event> by row event <event>.status grouping top 20 with null where event <event>.campaign_id = "<campaign id>" since <start> until <end>
 ```
 
 `count first event` counts each customer once per row. Use `variant_name` and `action` for weblayers and experiments. Look for:
@@ -44,12 +52,12 @@ select count first event <event>, count event <event> by row event <event>.varia
 **Then check who chose the variants**, whatever the definition says:
 
 ```
-select count first event <event>, count event <event> by row event <event>.variant_type grouping top 10 with null by row event <event>.variant grouping top 10 where event <event>.campaign_id = "<campaign id>" since <start> until <end>
+select count first event <event>, count event <event> by row event <event>.variant_type grouping top 10 with null where event <event>.campaign_id = "<campaign id>" since <start> until <end>
 ```
 
 - `contextual personalisation` means AI chose: **stop**, set `distribution` to `ai-chosen` and run no more queries. `ABtest` marks the random comparison group.
 - Only `null` means an ordinary A/B test. On a weblayer built from scratch it can also mean that its code doesn't record the type, so ask the user.
-- In a scenario, `variant_type` is on the `split` events. The messages have no `variant`: add `by row event campaign.action_name` to the scan to see each branch's statuses.
+- In a scenario, `variant_type` is on the `split` events. The messages have no `variant`: run the status scan once more with `by row event campaign.action_id` (or `action_name`) in place of the status, to see which message step each branch sends.
 - A range of more than a year can be refused as `very_high`. Start with the 90 days after the test began. If the last days still have traffic, the test ran on: find its real dates with a monthly breakdown (`format year month`) and use them.
 
 If you don't know when the test ran, swap the status breakdown for `by row event <event> timestamp grouping top 60 format year month day`.
@@ -69,40 +77,47 @@ by customer.country grouping top 1 with null
 - `total_reached` minus the variants is the number of customers in more than one variant. They come from merged profiles, or from a campaign that assigns a variant again on each send.
 - The `not exists` has no dates or `<exposed>` on purpose, so a customer who was in another variant at any time is left out.
 
-## 3. Engagement (high)
+## 3. Engagement (medium, one per variant)
 
-Email: opens, clicks, unsubscribes and complaints for the same customers as query 2. Join one bracket per variant with `or`:
+Delivered, opened, clicked, unsubscribed, complained and bounced for the same customers as query 2: one `count customers matching` metric per status, in one query per variant. `<only A>` stands for `exists[event <event> where <test> and <variant> = "A" since <start> until <end>] and not exists[event <event> where <test> and <variant> != "A"]`:
 
 ```
-select count first event campaign by row event campaign.variant grouping top 10 by column event campaign.status grouping top 20 where event campaign.campaign_id = "<campaign id>" customers matching (exists[event campaign where <test> and .variant = "A"] and not exists[event campaign where <test> and .variant != "A"]) or (exists[event campaign where <test> and .variant = "B"] and not exists[event campaign where <test> and .variant != "B"]) since <start> until <end>
+select count customers matching <only A> and exists[event campaign where <test> and .status = "delivered" since <start> until <end>],
+count customers matching <only A> and exists[event campaign where <test> and .status = "opened" since <start> until <end>],
+count customers matching <only A> and exists[event campaign where <test> and .status = "clicked" since <start> until <end>],
+count customers matching <only A> and exists[event campaign where <test> and .status = "unsubscribed" since <start> until <end>],
+count customers matching <only A> and exists[event campaign where <test> and .status = "complained" since <start> until <end>],
+count customers matching <only A> and exists[event campaign where <test> and .status = "hard_bounced" since <start> until <end>]
+by customer.country grouping top 1 with null
 ```
 
-- Read values by their column header. Columns come back in alphabetical order.
-- **Check:** `delivered` here must equal each variant's count in query 2.
+- Add up every row for each metric, as in query 2. Use the status names the scan found.
+- **Check (email, SMS, push):** `delivered` (or `sent`) here must equal each variant's count in query 2. Scenarios work differently: see below.
 - `hard_bounced` gives `bounced`, `unsubscribed` gives `unsubscribed` and `complained` gives `complained`.
 - Opened and clicked can include customers with no delivery event. If a count is above `delivered`, the script stops: say so, and leave that metric out.
 - **Weblayers:** the same, with `variant_name` and `action`. Use `click` for `clicked`. A control group may have clicks if it's a custom control.
-- **Scenario splits:** the split event has no opens or clicks. They're on each branch's message step: break down by `event campaign.action_id` and `status`, and match step to branch from the scenario's map.
+- **Scenario splits:** the split event has no opens or clicks. They're on each branch's message step, so `<only A>` uses the split events (`.action_type = "split"`) and each status bracket names that branch's step: `exists[event campaign where .campaign_id = "<scenario id>" and .action_id = <step id> and .status = "clicked" since <start> until <end>]`. Match step to branch from the scenario's map, or from the scan by `action_id`. **`delivered` can be lower than `reached` here,** so don't expect them to match: a customer can be assigned to a branch and then leave the scenario, or fail a condition, before the message is sent. Keep `reached` as the customers assigned (query 2), so every rate is per customer in the branch, and say how many were assigned but never sent anything.
 
 ## 4. Purchases (high, one per variant)
 
-Purchases inside the attribution window, counted from each customer's **first** exposure. `<window>` is in seconds: 604800 for 7 days, 86400 for 24 hours. `<in window>` stands for:
+Purchases inside the attribution window, counted from each customer's **first** exposure to that variant. The variant filter goes **inside** `first[...]`, so the query needs no `customers matching`: customers who never saw the variant have no first exposure and drop out. `<window>` is in seconds: 604800 for 7 days, 86400 for 24 hours. `<in window A>` stands for:
 
 ```
-timestamp - first[event <event> timestamp where <test> and <exposed>] >= 0 and timestamp - first[event <event> timestamp where <test> and <exposed>] < <window>
+timestamp - first[event <event> timestamp where <test> and <exposed> and <variant> = "A"] >= 0 and timestamp - first[event <event> timestamp where <test> and <exposed> and <variant> = "A"] < <window>
 ```
 
 ```
-select count first event purchase where <in window>,
-count event purchase where <in window>,
-sum(event purchase .total_price where <in window>),
-sum(event purchase .total_price * .total_price where <in window>)
+select count first event purchase where <in window A>,
+count event purchase where <in window A>,
+sum(event purchase .total_price where <in window A>),
+sum(event purchase .total_price * .total_price where <in window A>)
 by event purchase type grouping top 3
-customers matching exists[event <event> where <test> and <exposed> and <variant> = "A"] and not exists[event <event> where <test> and <variant> != "A"]
 since <start> until <end>
 ```
 
 The four figures are `buyers`, `orders`, `revenue` and `revenue_sq`. The last one measures how much order values vary, so revenue significance doesn't rest on a guess.
+
+**Customers in more than one variant** are counted in each here, unlike queries 2 and 3. That is fine while they are few: the script reports their share from `total_reached`, and warns from 5%. Above that, add `customers matching exists[event <event> where <test> and <exposed> and <variant> = "A"] and not exists[event <event> where <test> and <variant> != "A"]` after the `by`, if its cost allows, and otherwise say that buyers include customers who were in more than one variant.
 
 **Write `timestamp` with no dot.** `.timestamp` looks for a property with that name: the query runs without an error and returns **0 for everything**. If buyers come back as 0, check this first.
 
@@ -120,13 +135,13 @@ It should match `buyers`, or be a little higher when customers were exposed more
 
 ## 5. Traffic over time (high)
 
-Deliveries (or shows) per variant per day:
+Deliveries (or shows) per variant per day, one metric per variant and one breakdown:
 
 ```
-select count event <event> where <exposed> by row event <event> timestamp grouping top 100 format year month day by column event <event>.variant grouping top 10 where event <event>.campaign_id = "<campaign id>" since <start> until <end>
+select count event <event> where <exposed> and <variant> = "A", count event <event> where <exposed> and <variant> = "B" by event <event> timestamp grouping top 100 format year month day where event <event>.campaign_id = "<campaign id>" since <start> until <end>
 ```
 
-- Put the status filter in the metric, as above. A second `event <event>.status = ...` after `and` in the final `where` is a parse error.
+- Put the status and variant filters in each metric, as above. A second `event <event>.status = ...` after `and` in the final `where` is a parse error.
 - Buckets are Unix timestamps at midnight in the project's time zone.
 - Add the days up into a first and a last period for `traffic`. Steady shares mean that traffic never moved, whatever the campaign's settings say.
 

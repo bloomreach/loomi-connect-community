@@ -318,6 +318,38 @@ class CommandTest(unittest.TestCase):
         self.assertIn("**Winner: 10% off.** 3.6% bought, against 3.0% for Control, a 20% improvement.", out.stdout)
         self.assertIn("**Yes.**", out.stdout)
 
+    def test_one_off_example_round_trip(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "--example", "one_off"], capture_output=True, text=True)
+        cfg = json.loads(r.stdout)
+        self.assertEqual(cfg["schedule"], "one_off")
+        self.assertNotIn("days_run", cfg)
+        out = run(cfg)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("**Winner: 10% off.**", out.stdout)
+
+    def test_finished_scenario_is_judged_as_one_off_not_kept_running(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "--example"], capture_output=True, text=True)
+        cfg = json.loads(r.stdout)
+        for k in ("days_run", "planned_days", "looks", "traffic"):
+            cfg.pop(k)
+        cfg.update(schedule="ongoing", days_run=3, planned_days=14)
+        self.assertIn("3 of 14 days done", run(cfg).stdout)
+        cfg.update(schedule="one_off", days_since_last_send=30, attribution_days=7)
+        out = run(cfg).stdout
+        self.assertNotIn("days done", out)
+        self.assertIn("**Winner: 10% off.**", out)
+        cfg.update(days_since_last_send=3)
+        self.assertIn("3 of 7 days have passed since the last send", run(cfg).stdout)
+
+    def test_one_off_without_its_inputs_says_what_is_missing(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "--example", "one_off"], capture_output=True, text=True)
+        cfg = json.loads(r.stdout)
+        cfg.pop("days_since_last_send")
+        out = run(cfg)
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn("days_since_last_send", out.stderr)
+        self.assertIn("--example one_off", out.stderr)
+
     def test_names_cannot_break_the_table(self):
         out = run(config(variant("A"), variant("B | 10 € off", buyers=400)))
         self.assertEqual(out.returncode, 0, out.stderr)
