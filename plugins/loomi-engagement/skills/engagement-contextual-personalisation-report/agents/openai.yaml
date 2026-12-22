@@ -1,0 +1,6 @@
+interface:
+  display_name: "Engagement Contextual Personalisation Report"
+  short_description: "Is contextual personalisation worth it, who gets which variant, and is the AI right"
+policy:
+  # Read-only, so it can run without being called by name.
+  allow_implicit_invocation: true

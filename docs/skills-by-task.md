@@ -88,6 +88,7 @@ Start with the health check, then go deeper where it points you.
    For an A/B test or holdout inside an Engagement scenario, use [engagement-ab-test-setup](../plugins/loomi-engagement/skills/engagement-ab-test-setup/) (**writes**: adds the split to a draft or stopped flow, after you confirm).
 2. [discovery-experiment-readout](../plugins/loomi-discovery/skills/discovery-experiment-readout/): what the test showed. Ship it, keep running, or stop.
    For A/B tests in Engagement scenarios and campaigns, use [engagement-experiment-readout](../plugins/loomi-engagement/skills/engagement-experiment-readout/).
+   For contextual personalisation, where AI picks each customer's variant ("is it worth it, and who gets what?"), use [engagement-contextual-personalisation-report](../plugins/loomi-engagement/skills/engagement-contextual-personalisation-report/).
 3. [discovery-experiment-close](../plugins/loomi-discovery/skills/discovery-experiment-close/) (**writes**: ends the test and switches rules, after you confirm each step): ship the winner or keep today's behaviour, then archive.
 4. [change-impact-tracker](../plugins/loomi-platform/skills/change-impact-tracker/): "Did my change work?" Before vs after, adjusted for the site-wide trend, for changes made outside a test.
    For every ranking rule, synonym and redirect changed in the last 45 days at once, use [discovery-change-scorecard](../plugins/loomi-discovery/skills/discovery-change-scorecard/): which helped, which hurt, and what to roll back.

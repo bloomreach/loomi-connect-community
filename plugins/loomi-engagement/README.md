@@ -45,6 +45,7 @@ Skills for **Bloomreach Engagement** that use Loomi Connect.
 | [onsite-experience-audit](skills/onsite-experience-audit/) | Expired, overlapping, untested or abandoned banners, weblayers and surveys | Read-only |
 | [engagement-survey-insights](skills/engagement-survey-insights/) | Survey results from aggregate EQL: respondents, answer distributions, NPS-style and CSAT scores with confidence intervals, weekly trends and splits, and surveys or questions to fix; free text counted, never listed | Read-only |
 | [engagement-experiment-readout](skills/engagement-experiment-readout/) | A/B test results for scenarios and campaigns: call a winner, keep running or stop | Read-only |
+| [engagement-contextual-personalisation-report](skills/engagement-contextual-personalisation-report/) | Contextual personalisation results: CP against the best single variant, who gets which variant, whether the AI is right, missed groups and exploration | Read-only |
 | [recommendation-model-audit](skills/recommendation-model-audit/) | Recommendation engines: usage, catalog freshness, duplicates, filters, and placements missing recommendations | Read-only |
 
 ### Audiences and revenue
