@@ -1,6 +1,6 @@
 # Engagement contextual personalisation report
 
-Reports on contextual personalisation (CP) in Bloomreach Engagement, where AI picks a variant for each customer. It answers what the app doesn't show: is CP worth it against the best single variant, is it really personalising, which kinds of customers get which variant, does the random comparison group back the AI's choices, which groups it is missing, and roughly how much is random exploration.
+Reports on contextual personalisation (CP) in Bloomreach Engagement, where AI picks a variant for each customer. It answers: is CP worth it against the best single variant, is it really personalising, which kinds of customers get which variant, does the random comparison group back the AI's choices, which groups it is missing, and roughly how much is random exploration.
 
 | | |
 |---|---|

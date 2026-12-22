@@ -87,7 +87,7 @@ For each group: customers who got the AI's pick, compared with customers in the 
 
 To keep learning, the AI sometimes picks a variant at random (exploration). Those picks aren't marked separately, so this is an estimate from the groups where the AI is surest.
 
-**Up to about 8% of decisions look like random exploration.** In the 6 groups where the AI is surest (by Orders and Device), 4.0% of its recent picks go against its usual choice. A random pick sometimes lands on the usual choice too, so the true rate is a little higher than that share. It is an upper bound: some of those picks may be the AI still unsure. The share fell from 38% in the first week to 4% in the last.
+**Up to about 8% of decisions look like random exploration.** In the 6 groups where the AI is surest (by Orders and Device), 4.0% of its picks in the last two weeks went against its usual choice. A random pick sometimes lands on the usual choice too, so the true rate is a little higher than that share. It is an upper bound: some of those picks may be the AI still unsure. The share fell from 38% in the first week to 4% in the last.
 
 This doesn't change the verdict: the results above already include the cost of exploring.
 
