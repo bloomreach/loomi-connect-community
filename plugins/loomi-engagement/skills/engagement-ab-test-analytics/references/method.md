@@ -34,7 +34,7 @@ A significant result can still mislead in three ways. The report says so without
 
 **Figures that may not be what they seem.** The report warns when:
 
-- a variant has fewer than `min_buyers_money` buyers: average order and revenue per customer are shown, with a note not to quote the difference;
+- a variant has fewer than `min_buyers_money` buyers: average order and revenue per customer are shown, with a note not to quote the difference, and average order isn't tested;
 - more than `high_click_share` of a variant's customers clicked: link previews and security scanners can register clicks, which happened on an SMS test;
 - buyers average more than `orders_per_buyer_warn` orders in the window: one order may write a purchase event at each status change;
 - a test entered as `ongoing` comes with `days_since_last_send`. Above `stopped_after_days`, and with the attribution window passed, it is judged as a finished send; this one does change the decision. Below that it stays ongoing, with a note to check whether it has stopped.
@@ -72,6 +72,8 @@ The report compares the leader with the control (or the runner-up) at each step:
 | Clicks | Offer, wording, images, layout or button |
 | Purchases, with opens and clicks level | The offer, or what happens after the click |
 | Average order value | Discount size, minimum spend, products shown |
+
+**Average order** is tested with the number of **buyers** as the sample size, not orders: its variance is `revenue_sq` / orders - (revenue / orders)², divided by buyers. One order can write several purchase events, and counting each as separate evidence called a false difference about 26% of the time at three events per order, against 5% when divided by buyers (simulated, 200 buyers per variant). It makes the test slightly cautious when customers really do order twice. If the number of events varies a lot between orders, false differences can still run a little above 5%, so filter on one status first.
 
 This is evidence, not proof. Opens are inflated by mail privacy features, customers can buy without clicking, and if several things changed the test can't separate them.
 

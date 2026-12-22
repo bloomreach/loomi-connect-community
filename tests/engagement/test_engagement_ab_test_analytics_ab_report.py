@@ -273,6 +273,26 @@ class WhyTest(unittest.TestCase):
         why, _ = self.why({}, {"revenue": 22500, "revenue_sq": 22500 * 75 * 1.25})  # 75.00 an order, not 50.00
         self.assertTrue(why["steps"][-1]["better"])
 
+    def test_several_purchase_events_per_order_are_not_extra_evidence(self):
+        def arm(name, order, events):
+            n = 200 * events
+            return variant(name, buyers=200, orders=n, revenue=n * order, revenue_sq=n * order * order * 1.5)
+
+        def result(events):
+            return ab_report.compare_order_value(arm("A", 50, events), arm("B", 56, events), 0.05, RULES)
+
+        self.assertFalse(result(1)["better"])
+        self.assertFalse(result(3)["better"])
+        self.assertAlmostEqual(result(1)["p"], result(3)["p"])
+
+    def test_average_order_is_not_tested_on_few_buyers(self):
+        few = [variant(n, buyers=17, orders=51, revenue=51 * v, revenue_sq=51 * v * v * 1.01)
+               for n, v in (("A", 50), ("B", 90))]
+        out = run(config(*few, schedule="one_off", days_since_last_send=20, attribution_days=7)).stdout
+        self.assertIn("Only 17 buyers for A and 17 buyers for B", out)
+        self.assertNotIn("average order (", out)
+        self.assertNotIn("Average order:", out)
+
     def test_no_explanation_for_unfair_data(self):
         out = analyse(config(variant("A"), variant("B", buyers=400), same_content=True))
         self.assertEqual(out["why"], [])
@@ -389,8 +409,11 @@ class CommandTest(unittest.TestCase):
         self.assertIn("Clicked is unusually high (50% for A, 52% for B)", out)
 
     def test_several_orders_per_buyer_is_flagged(self):
-        out = run(config(variant("A", orders=900), variant("B", orders=910))).stdout
-        self.assertIn("orders and revenue are counted more than once", out)
+        for orders in (600, 900):  # two and three events per order
+            out = run(config(variant("A", orders=orders), variant("B", orders=orders))).stdout
+            self.assertIn("orders and revenue are counted more than once", out)
+        out = run(config(variant("A", orders=345), variant("B", orders=345))).stdout  # 15% repeat buyers
+        self.assertNotIn("counted more than once", out)
 
     def test_one_off_without_its_inputs_says_what_is_missing(self):
         r = subprocess.run([sys.executable, str(SCRIPT), "--example", "one_off"], capture_output=True, text=True)

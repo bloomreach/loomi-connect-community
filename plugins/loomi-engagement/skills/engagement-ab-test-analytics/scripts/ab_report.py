@@ -285,11 +285,16 @@ def traffic_shift(periods):
 
 
 def compare_order_value(a, b, alpha, rules):
-    """Average order value. Needs revenue_sq: the spread can't be assumed here."""
-    if any(v["revenue_sq"] is None or not v["revenue"] or (v["orders"] or 0) < rules["min_events"] for v in (a, b)):
+    """Average order value. Needs revenue_sq: the spread can't be assumed here.
+
+    The evidence is counted in buyers, not orders: one order can write several purchase events, and those
+    aren't independent. Too few buyers are never tested, so no line contradicts the note under the table.
+    """
+    if any(v["revenue_sq"] is None or not v["revenue"] or not v["orders"]
+           or (v["buyers"] or 0) < rules["min_buyers_money"] for v in (a, b)):
         return None
     mean = [v["revenue"] / v["orders"] for v in (a, b)]
-    se = math.sqrt(sum(max(v["revenue_sq"] / v["orders"] - m ** 2, 0.0) / v["orders"] for v, m in zip((a, b), mean)))
+    se = math.sqrt(sum(max(v["revenue_sq"] / v["orders"] - m ** 2, 0.0) / v["buyers"] for v, m in zip((a, b), mean)))
     return compare(mean[1] - mean[0], mean[0], se, se, alpha)
 
 

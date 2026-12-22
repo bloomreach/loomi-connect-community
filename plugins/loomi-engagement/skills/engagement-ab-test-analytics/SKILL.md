@@ -111,7 +111,7 @@ State these and let the user change them:
 | Primary metric | The one agreed at setup, or the campaign's `winning_condition`. Otherwise `conversion`. For a form, such as a sign-up weblayer, use `goal` with `goal_label` ("Signed up") and count the form's action |
 | Attribution window | 7 days from a customer's first exposure for email and scenarios, 24 hours for weblayers |
 | Purchase event and value | `purchase` and `total_price`, confirmed in `get_event_schema` |
-| One purchase event per order? | Ask, or check the purchase event's status property in `get_event_schema`. Some projects write a purchase event at each order status change (placed, paid, shipped). Then filter the purchase query on one status, or orders and revenue are counted more than once |
+| One purchase event per order? | Ask, or check the purchase event's status property in `get_event_schema`. Some projects write a purchase event at each order status change (placed, paid, shipped). Then filter the purchase query on the one status that means a confirmed order. Without it, orders and revenue are counted more than once, and people who never confirmed count as buyers |
 
 **Choose the primary metric before looking at results.** Picking whichever metric came out best makes chance look like a win. Don't use open rate: mail privacy features inflate it.
 

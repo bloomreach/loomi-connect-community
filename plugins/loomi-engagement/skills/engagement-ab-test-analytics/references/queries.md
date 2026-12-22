@@ -18,12 +18,12 @@ Replace these placeholders in the queries below.
 | **Web experiment** | `experiment` | `.experiment_id = "<experiment id>"` | `.action = "show"` | `.variant_name` |
 | **In-app message** | `banner` | `.banner_id = "<in-app message id>"` | `.action = "show"` | `.variant_name` |
 | **In-app content block** | `banner` | `.banner_id = "<content block id>"` | `.action = "show"` | `.variant_name` |
-| **SMS or push** | `campaign` | `.campaign_id = "<campaign id>"` | `.status = "sent"` | `.variant` |
+| **SMS or push** | `campaign` | `.campaign_id = "<campaign id>"` | `.status = "delivered"` or `"sent"`, whichever the scan shows | `.variant` |
 
 - `<start>` and `<end>` are UTC dates ending in `Z`, such as `2026-03-02T00:00:00Z`. `<end>` includes the attribution window after the last exposure.
 - Always filter by ID, never by name. Names can be shared and can change.
 - If traffic moved to one variant part-way (query 5), end `<exposed>`'s date range before the move.
-- Email uses `delivered`. SMS and push have `sent` and no `delivered`.
+- Email uses `delivered`. **SMS and push vary, so use what the status scan shows:** an SMS sent from a scenario had `delivered` and no `sent` (reviewer's project, December 2026). A standalone SMS or push campaign hasn't been checked. If both are there, use `delivered`.
 - The queries below are written for email. For another type, swap the event, the ID property (`campaign_id`, `banner_id`, `experiment_id`), the variant property and the status for the action (`action`, with `show`, `click`, `close`, and a form's own action such as `subscribe`).
 - **Web experiments:** the control group is `Control group` and records only `show`. It sees no change, so it has no clicks: compare purchases or revenue. Customers see it on every visit, so the attribution window is 24 hours from the first view.
 - In-app messages and content blocks are `banner` events with `type` set to `in-app message` or `in-app content block`. Their `banner_id` is the ID from `search_in_app_messages`.
@@ -117,6 +117,8 @@ since <start> until <end>
 ```
 
 The four figures are `buyers`, `orders`, `revenue` and `revenue_sq`. The last one measures how much order values vary, so revenue significance doesn't rest on a guess.
+
+**If the project writes a purchase event at each order status change** (step 3 of SKILL.md), add the status to all four metrics, such as `where <in window A> and .status = "confirmed"`, and to the funnel's purchase step. Choose the status every real order reaches exactly once, not a draft: a draft status counts people who never confirmed as buyers. Orders cancelled later are still counted, so say so.
 
 **Customers in more than one variant** are counted in each here, unlike queries 2 and 3. That is fine while they are few: the script reports their share from `total_reached`, and warns from 5%. Above that, add `customers matching exists[event <event> where <test> and <exposed> and <variant> = "A"] and not exists[event <event> where <test> and <variant> != "A"]` after the `by`, if its cost allows, and otherwise say that buyers include customers who were in more than one variant.
 
