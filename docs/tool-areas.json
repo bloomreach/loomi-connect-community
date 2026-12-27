@@ -387,6 +387,9 @@
     "engagement-media-cleanup": [
       "engagement"
     ],
+    "engagement-multi-touch-attribution": [
+      "engagement"
+    ],
     "engagement-number-reconciliation": [
       "engagement"
     ],

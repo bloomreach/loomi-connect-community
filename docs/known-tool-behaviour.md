@@ -254,6 +254,12 @@ Items marked **(bug?)** are worth reporting to the Loomi Connect team. Every ite
   - `grouping top N` picks the top values by the event count, not by a filtered metric. With a metric-level `where` (for example email opens only), other values can take the top slots and show 0; with several breakdowns every value comes back, mostly zeros. Put the filter at report level instead, after the `by` clauses: `select count event campaign by event campaign.campaign_name grouping top 3 where event campaign.action_type = "email" and .status = "delivered" since …Z until …Z`. The first condition needs the full `event campaign.` prefix; the ones after `and` use `.property`.
   - A breakdown by a list property groups by the whole list, not by each item.
   - A report stops at about **10,000 rows**. Row 10,001 comes back with `success: true` but `valid: false`. Check `valid`, and narrow the window or use `grouping top N`.
+- **A long EQL query fails with "Expecting value: line 1 column 1 (char 0)".** Queries of about 3,500 characters ran and ones of about 4,200 failed, even very simple ones. The error doesn't mention length. Split the query.
+- **Looking back from an event (`running`):** in a query on one event type, `running last[event campaign timestamp where ...]` is the customer's latest matching event **before that event**. It works in breakdowns, in `where`, and inside `sum event purchase (<formula>)`.
+  - Without `running`, `last[...]` takes the latest event overall, even one after the order: 14,136 purchases "after" an email click, against 987.
+  - `in last 7 days` inside the brackets counts back from today, not from the event, and returned 0. Compare times instead: `timestamp - running last[...] < 604800`.
+  - Formulas accept `if ... then ... else ... end`, `min`, `max`, `floor`, `power`, `concat`, `ifnull` and `%`. There is no `skip`, so the second-latest event can't be read.
+- **`does not contain` also drops events where the property is empty.** `.url does not contain "unsubscribe"` returned 0 of 10,458 clicks that had no `url`.
 - **Funnels and time between events:**
   - `within N days` counts any two matching events within N days, not the first and the next one. "Bought again within 30 days" gave 8,754 customers this way, against 6,147 counted from each customer's first and second purchase.
   - The funnel's mean time between steps comes back in **seconds**.

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Engagement Multi-Touch Attribution"
+  short_description: "Share order revenue between every channel clicked, and compare it with last touch"
+policy:
+  # Read-only, so it can run without being called by name.
+  allow_implicit_invocation: true

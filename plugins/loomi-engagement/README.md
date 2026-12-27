@@ -55,6 +55,7 @@ Skills for **Bloomreach Engagement** that use Loomi Connect.
 | [funnel-leak-finder](skills/funnel-leak-finder/) | Where shoppers drop out between product view and purchase, abandoned-cart value, missing recovery flows | Read-only |
 | [winback-opportunity](skills/winback-opportunity/) | Revenue at risk from lapsing customers, coverage gaps, and a win-back programme | Read-only |
 | [engagement-revenue-change-explainer](skills/engagement-revenue-change-explainer/) | Why Engagement purchase revenue, orders or AOV changed between two periods: buyers (new vs returning) × orders per buyer × order value, then campaign drivers | Read-only |
+| [engagement-multi-touch-attribution](skills/engagement-multi-touch-attribution/) | Order revenue shared between every channel clicked before it, with last touch, first touch, linear, position-based and (on request) time decay side by side | Read-only |
 | [engagement-repeat-purchase-cohorts](skills/engagement-repeat-purchase-cohorts/) | Repeat purchase rate by first-purchase month, time to second order, and when to send the second-purchase nudge | Read-only |
 | [segment-opportunity-finder](skills/segment-opportunity-finder/) | Finds valuable audiences you haven't targeted yet, ranked by value and how many can be reached | Read-only |
 | [contactability-audit](skills/contactability-audit/) | Share of customers reachable by email, SMS and push, consent trend, unreachable high-value customers and unused consent categories | Read-only |
