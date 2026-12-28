@@ -16,6 +16,7 @@ Before you start, [connect Loomi Connect](connecting-loomi-connect.md) and insta
 | "Put together our QBR" | [qbr-report](../plugins/loomi-platform/skills/qbr-report/) (quarterly): the quarter against last quarter and last year, wins, problems, tests run and next quarter's plays |
 | "Which of our client or brand projects need attention?" | [portfolio-overview](../plugins/loomi-engagement/skills/portfolio-overview/): one health table across every Engagement project, with flagged projects handed to the right skill |
 | "How did our emails and SMS do?" | [engagement-campaign-digest](../plugins/loomi-engagement/skills/engagement-campaign-digest/) |
+| "Which channels really drive our sales, beyond last touch?" | [engagement-multi-touch-attribution](../plugins/loomi-engagement/skills/engagement-multi-touch-attribution/): order revenue shared between every channel clicked, with last touch, first touch, linear, position-based and (on request) time decay side by side |
 | "Are our new products getting seen?" | [new-arrivals-tracker](../plugins/loomi-discovery/skills/new-arrivals-tracker/) |
 
 ## When something looks wrong
